@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Marathon" />
+<title>Marathon Tracker</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body, #root { min-height: 100%; background: #0e0e12; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+  input, button { font-family: inherit; }
+  button { cursor: pointer; }
+  input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); }
+  ::-webkit-scrollbar { width: 4px; } ::-webkit-scrollbar-track { background: #0e0e12; } ::-webkit-scrollbar-thumb { background: #3a2d5e; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect } = React;
+
+const MARATHON_DATE = new Date("2026-10-10");
+const ALL_DAYS = ["Mo","Di","Mi","Do","Fr","Sa","So"];
+
+const PLAN = [
+  { week:1, start:"2026-06-08", end:"2026-06-14", label:"Woche 1", runs:[
+    {day:"Di",date:"2026-06-10",km:5,type:"locker"},
+    {day:"Do",date:"2026-06-12",km:5,type:"locker"},
+    {day:"Sa",date:"2026-06-14",km:4,type:"locker"},
+    {day:"So",date:"2026-06-15",km:12,type:"lang"},
+  ]},
+  { week:2, start:"2026-06-15", end:"2026-06-21", label:"Woche 2", runs:[
+    {day:"Di",date:"2026-06-16",km:6,type:"locker"},
+    {day:"Do",date:"2026-06-18",km:5,type:"locker"},
+    {day:"Sa",date:"2026-06-20",km:4,type:"locker"},
+    {day:"So",date:"2026-06-21",km:14,type:"lang"},
+  ]},
+  { week:3, start:"2026-06-22", end:"2026-06-28", label:"Woche 3", runs:[
+    {day:"Di",date:"2026-06-23",km:6,type:"locker"},
+    {day:"Do",date:"2026-06-25",km:6,type:"locker"},
+    {day:"Sa",date:"2026-06-27",km:5,type:"locker"},
+    {day:"So",date:"2026-06-28",km:16,type:"lang"},
+  ]},
+  { week:4, start:"2026-06-29", end:"2026-07-05", label:"Woche 4", entlastung:true, runs:[
+    {day:"Di",date:"2026-06-30",km:5,type:"locker"},
+    {day:"Do",date:"2026-07-02",km:5,type:"locker"},
+    {day:"Sa",date:"2026-07-04",km:4,type:"locker"},
+    {day:"So",date:"2026-07-05",km:12,type:"lang"},
+  ]},
+  { week:5, start:"2026-07-06", end:"2026-07-12", label:"Woche 5", runs:[
+    {day:"Di",date:"2026-07-07",km:7,type:"locker"},
+    {day:"Do",date:"2026-07-09",km:6,type:"locker"},
+    {day:"Sa",date:"2026-07-11",km:5,type:"locker"},
+    {day:"So",date:"2026-07-12",km:18,type:"lang"},
+  ]},
+  { week:6, start:"2026-07-13", end:"2026-07-19", label:"Woche 6", runs:[
+    {day:"Di",date:"2026-07-14",km:7,type:"locker"},
+    {day:"Do",date:"2026-07-16",km:7,type:"locker"},
+    {day:"Sa",date:"2026-07-18",km:5,type:"locker"},
+    {day:"So",date:"2026-07-19",km:20,type:"lang"},
+  ]},
+  { week:7, start:"2026-07-20", end:"2026-07-26", label:"Woche 7", runs:[
+    {day:"Di",date:"2026-07-21",km:8,type:"locker"},
+    {day:"Do",date:"2026-07-23",km:7,type:"locker"},
+    {day:"Sa",date:"2026-07-25",km:5,type:"locker"},
+    {day:"So",date:"2026-07-26",km:22,type:"lang"},
+  ]},
+  { week:8, start:"2026-07-27", end:"2026-08-02", label:"Woche 8", entlastung:true, runs:[
+    {day:"Di",date:"2026-07-28",km:6,type:"locker"},
+    {day:"Do",date:"2026-07-30",km:6,type:"locker"},
+    {day:"Sa",date:"2026-08-01",km:4,type:"locker"},
+    {day:"So",date:"2026-08-02",km:16,type:"lang"},
+  ]},
+  { week:9, start:"2026-08-03", end:"2026-08-09", label:"Woche 9", runs:[
+    {day:"Di",date:"2026-08-04",km:8,type:"locker"},
+    {day:"Do",date:"2026-08-06",km:8,type:"locker"},
+    {day:"Sa",date:"2026-08-08",km:5,type:"locker"},
+    {day:"So",date:"2026-08-09",km:24,type:"lang"},
+  ]},
+  { week:10, start:"2026-08-10", end:"2026-08-16", label:"Woche 10", runs:[
+    {day:"Di",date:"2026-08-11",km:8,type:"locker"},
+    {day:"Do",date:"2026-08-13",km:8,type:"locker"},
+    {day:"Sa",date:"2026-08-15",km:5,type:"locker"},
+    {day:"So",date:"2026-08-16",km:26,type:"lang"},
+  ]},
+  { week:11, start:"2026-08-17", end:"2026-08-23", label:"Woche 11", runs:[
+    {day:"Di",date:"2026-08-18",km:9,type:"locker"},
+    {day:"Do",date:"2026-08-20",km:8,type:"locker"},
+    {day:"Sa",date:"2026-08-22",km:5,type:"locker"},
+    {day:"So",date:"2026-08-23",km:28,type:"lang"},
+  ]},
+  { week:12, start:"2026-08-24", end:"2026-08-30", label:"Woche 12", entlastung:true, runs:[
+    {day:"Di",date:"2026-08-25",km:7,type:"locker"},
+    {day:"Do",date:"2026-08-27",km:7,type:"locker"},
+    {day:"Sa",date:"2026-08-29",km:4,type:"locker"},
+    {day:"So",date:"2026-08-30",km:20,type:"lang"},
+  ]},
+  { week:13, start:"2026-08-31", end:"2026-09-06", label:"Woche 13", runs:[
+    {day:"Di",date:"2026-09-01",km:9,type:"locker"},
+    {day:"Do",date:"2026-09-03",km:8,type:"locker"},
+    {day:"Sa",date:"2026-09-05",km:5,type:"locker"},
+    {day:"So",date:"2026-09-06",km:30,type:"lang"},
+  ]},
+  { week:14, start:"2026-09-07", end:"2026-09-13", label:"Woche 14", runs:[
+    {day:"Di",date:"2026-09-08",km:10,type:"locker"},
+    {day:"Do",date:"2026-09-10",km:8,type:"locker"},
+    {day:"Sa",date:"2026-09-12",km:5,type:"locker"},
+    {day:"So",date:"2026-09-13",km:32,type:"lang"},
+  ]},
+  { week:15, start:"2026-09-14", end:"2026-09-20", label:"Woche 15", runs:[
+    {day:"Di",date:"2026-09-15",km:8,type:"locker"},
+    {day:"Do",date:"2026-09-17",km:8,type:"locker"},
+    {day:"Sa",date:"2026-09-19",km:5,type:"locker"},
+    {day:"So",date:"2026-09-20",km:28,type:"lang"},
+  ]},
+  { week:16, start:"2026-09-21", end:"2026-09-27", label:"Woche 16 – Tapering", runs:[
+    {day:"Di",date:"2026-09-22",km:8,type:"locker"},
+    {day:"Do",date:"2026-09-24",km:6,type:"locker"},
+    {day:"So",date:"2026-09-27",km:20,type:"lang"},
+  ]},
+  { week:17, start:"2026-09-28", end:"2026-10-10", label:"Marathon-Woche", marathon:true, runs:[
+    {day:"Di",date:"2026-09-29",km:5,type:"locker"},
+    {day:"Do",date:"2026-10-01",km:4,type:"locker"},
+    {day:"Fr",date:"2026-10-02",km:0,type:"rest"},
+    {day:"Sa",date:"2026-10-03",km:0,type:"rest"},
+    {day:"So",date:"2026-10-10",km:42.195,type:"marathon"},
+  ]},
+];
+
+const totalPlanKm = PLAN.reduce((s,w)=>s+w.runs.reduce((a,r)=>a+r.km,0),0);
+const SK="marathon_v5", WK="marathon_weight_v5";
+function load(k,d={}) { try { const r=localStorage.getItem(k); return r?JSON.parse(r):d; } catch { return d; } }
+function save(k,v) { try { localStorage.setItem(k,JSON.stringify(v)); } catch {} }
+function daysUntil(d) { const n=new Date(); n.setHours(0,0,0,0); return Math.ceil((new Date(d)-n)/86400000); }
+function getCurrentWeek() {
+  const t=new Date(); t.setHours(0,0,0,0);
+  for(let i=PLAN.length-1;i>=0;i--) { if(new Date(PLAN[i].start)<=t) return PLAN[i].week; }
+  return 1;
+}
+function fmtRange(s,e) { const f=d=>`${new Date(d).getDate()}.${new Date(d).getMonth()+1}.`; return `${f(s)} – ${f(e)}`; }
+function buildFullWeek(w) {
+  const di={Mo:0,Di:1,Mi:2,Do:3,Fr:4,Sa:5,So:6};
+  const mon=new Date(w.start); const dow=mon.getDay();
+  mon.setDate(mon.getDate()+(dow===0?-6:1-dow));
+  return ALL_DAYS.map(day=>{
+    const d=new Date(mon); d.setDate(mon.getDate()+di[day]);
+    const ds=d.toISOString().split("T")[0];
+    const run=w.runs.find(r=>r.day===day);
+    return run?{...run,date:run.date||ds,isRun:true}:{day,date:ds,km:0,type:"rest",isRun:false};
+  });
+}
+function weekCredits(weekData,logs,lk) {
+  const planned=weekData.runs.filter(r=>r.type!=="rest");
+  const needed=planned.reduce((s,r)=>s+(r.km>=10?2:1),0);
+  let earned=0;
+  planned.forEach(r=>{ const l=logs[lk(r.date,r.day)]; if(l?.status==="done") earned+=(r.km>=10?2:1); });
+  buildFullWeek(weekData).forEach(row=>{ const l=logs[lk(row.date,row.day)]; if(l?.status==="gym") earned+=1; });
+  return {earned,needed,fulfilled:earned>=needed};
+}
+function calcStreak(logs,lk) {
+  const curWeek=getCurrentWeek(); let streak=0;
+  for(let i=curWeek-1;i>=1;i--) { const w=PLAN.find(p=>p.week===i); if(!w) break; if(weekCredits(w,logs,lk).fulfilled) streak++; else break; }
+  return streak;
+}
+function getBestKm(logs) {
+  let best=null;
+  Object.values(logs).forEach(l=>{ if(l.status==="done"&&l.km&&l.min) { const pace=parseFloat(l.min)/parseFloat(l.km); if(!best||pace<best.pace) best={pace,km:l.km,min:l.min}; } });
+  return best;
+}
+
+const C={bg:"#0e0e12",surface:"#16161d",card:"#1c1c26",border:"rgba(138,99,210,0.18)",borderHover:"rgba(138,99,210,0.45)",purple:"#9b6fe0",purpleLight:"#c4a6f5",purpleDim:"rgba(138,99,210,0.12)",white:"#f0eeff",muted:"rgba(240,238,255,0.45)",dimmer:"rgba(240,238,255,0.22)",green:"#5dbea3",greenDim:"rgba(93,190,163,0.12)",amber:"#e0a83a",amberDim:"rgba(224,168,58,0.12)",red:"#e06060",redDim:"rgba(224,96,96,0.12)",blue:"#6ea8e0",blueDim:"rgba(110,168,224,0.12)",grayDim:"rgba(240,238,255,0.04)"};
+const runTypeStyle=t=>({locker:{bg:C.purpleDim,color:C.purpleLight,label:"Locker"},lang:{bg:"rgba(93,190,163,0.14)",color:C.green,label:"Langer Lauf"},marathon:{bg:"rgba(224,168,58,0.14)",color:C.amber,label:"Marathon!"},rest:{bg:C.grayDim,color:C.muted,label:"Ruhetag"}}[t]||{bg:C.grayDim,color:C.muted,label:"Ruhetag"});
+const GYM_TYPES=[{id:"push",label:"Push",desc:"Brust · Schultern · Trizeps"},{id:"pull",label:"Pull",desc:"Rücken · Bizeps"},{id:"legs",label:"Legs",desc:"Beine · Gesäß · Core"},{id:"core",label:"Core & Mobility",desc:"Rumpf · Dehnen · Beweglichkeit"},{id:"other",label:"Sonstiges",desc:"Freies Eintragen"}];
+const INTENSITY=["Leicht","Mittel","Schwer"];
+const lk=(date,day)=>`${date}_${day}`;
+
+function Checkbox({status}) {
+  const base={width:22,height:22,borderRadius:6,flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",transition:"all .15s"};
+  if(status==="done") return <div style={{...base,background:C.green}}><span style={{color:"#0e0e12",fontSize:13,fontWeight:700}}>✓</span></div>;
+  if(status==="missed") return <div style={{...base,background:C.red}}><span style={{color:"#0e0e12",fontSize:13,fontWeight:700}}>✕</span></div>;
+  if(status==="gym") return <div style={{...base,background:C.blue}}><span style={{color:"#0e0e12",fontSize:11,fontWeight:700}}>KT</span></div>;
+  return <div style={{...base,border:`1.5px solid ${C.dimmer}`,background:"transparent"}} />;
+}
+
+const inp={width:"100%",boxSizing:"border-box",padding:"9px 12px",fontSize:14,borderRadius:8,border:`1px solid ${C.border}`,background:C.surface,color:C.white,outline:"none"};
+
+function App() {
+  const [logs,setLogs]=useState(()=>load(SK));
+  const [weights,setWeights]=useState(()=>load(WK,[]));
+  const [activeWeek,setActiveWeek]=useState(getCurrentWeek);
+  const [view,setView]=useState("plan");
+  const [modal,setModal]=useState(null);
+  const [runForm,setRunForm]=useState({km:"",min:"",bpm:"",note:""});
+  const [gymForm,setGymForm]=useState({gymType:"",duration:"",intensity:"Mittel",note:""});
+  const [weightForm,setWeightForm]=useState({kg:"",date:new Date().toISOString().split("T")[0]});
+
+  useEffect(()=>{ save(SK,logs); },[logs]);
+  useEffect(()=>{ save(WK,weights); },[weights]);
+
+  const doneKm=Object.values(logs).reduce((s,l)=>s+(l.status==="done"?(parseFloat(l.km)||0):0),0);
+  const doneRuns=Object.values(logs).filter(l=>l.status==="done").length;
+  const gymSessions=Object.values(logs).filter(l=>l.status==="gym").length;
+  const daysLeft=daysUntil(MARATHON_DATE);
+  const pct=Math.min(100,Math.round((doneKm/totalPlanKm)*100));
+  const streak=calcStreak(logs,lk);
+  const bestKm=getBestKm(logs);
+  const weekData=PLAN.find(w=>w.week===activeWeek);
+  const curWeek=getCurrentWeek();
+  const fullWeek=weekData?buildFullWeek(weekData):[];
+  const wc=weekData?weekCredits(weekData,logs,lk):{earned:0,needed:0,fulfilled:false};
+  const weekDoneKm=weekData?fullWeek.reduce((s,row)=>{ const l=logs[lk(row.date,row.day)]; return s+(l?.status==="done"?(parseFloat(l.km)||0):0); },0):0;
+  const weekPlannedKm=weekData?weekData.runs.reduce((s,r)=>s+r.km,0):0;
+  const weekGym=weekData?fullWeek.filter(row=>logs[lk(row.date,row.day)]?.status==="gym").length:0;
+
+  function openChoose(row) { setModal({mode:"choose",row,key:lk(row.date,row.day)}); }
+  function openRun() { const ex=logs[modal.key]||{}; setRunForm({km:ex.km||modal.row.km||"",min:ex.min||"",bpm:ex.bpm||"",note:ex.note||""}); setModal(m=>({...m,mode:"run"})); }
+  function openGym() { const ex=logs[modal.key]||{}; setGymForm({gymType:ex.gymType||"",duration:ex.duration||"",intensity:ex.intensity||"Mittel",note:ex.note||""}); setModal(m=>({...m,mode:"gym"})); }
+  function saveRun(status) {
+    let pb=false;
+    if(status==="done"&&runForm.km&&runForm.min) { const pace=parseFloat(runForm.min)/parseFloat(runForm.km); const cur=getBestKm(logs); if(!cur||pace<cur.pace) pb=true; }
+    setLogs(p=>({...p,[modal.key]:{...runForm,status,pb}})); setModal(null);
+  }
+  function saveGym() { setLogs(p=>({...p,[modal.key]:{...gymForm,status:"gym"}})); setModal(null); }
+  function deleteLog(k) { setLogs(p=>{ const n={...p}; delete n[k]; return n; }); setModal(null); }
+  function saveWeight() { if(!weightForm.kg) return; setWeights(p=>[...p.filter(w=>w.date!==weightForm.date),{...weightForm}].sort((a,b)=>a.date.localeCompare(b.date))); setWeightForm(f=>({...f,kg:""})); }
+
+  const btn=(onClick,style,children)=>(<button onClick={onClick} style={{padding:"10px",borderRadius:9,fontSize:14,fontWeight:500,border:"none",...style}}>{children}</button>);
+  const tabBtn=(id,label)=>(<button onClick={()=>setView(id)} style={{flex:1,padding:"8px",fontSize:13,borderRadius:8,fontWeight:view===id?500:400,border:view===id?`1px solid ${C.purple}`:`1px solid ${C.border}`,background:view===id?C.purpleDim:"transparent",color:view===id?C.purpleLight:C.muted,transition:"all .15s"}}>{label}</button>);
+
+  return (
+    <div style={{background:C.bg,minHeight:"100vh",padding:"1.5rem clamp(0.75rem,4vw,1.5rem)",fontFamily:"-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif",maxWidth:700,margin:"0 auto"}}>
+      <div style={{marginBottom:"1.5rem"}}>
+        <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:4,flexWrap:"wrap"}}>
+          <span style={{fontSize:26,fontWeight:600,color:C.white,letterSpacing:"-0.5px"}}>Marathon 2026</span>
+          <span style={{fontSize:12,padding:"3px 10px",borderRadius:99,background:C.purpleDim,color:C.purpleLight,border:`1px solid ${C.border}`}}>Lissabon</span>
+        </div>
+        <p style={{margin:0,fontSize:13,color:C.muted}}>10. Oktober · {Math.round(totalPlanKm)} km Trainingsplan</p>
+      </div>
+
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(110px,1fr))",gap:10,marginBottom:"1.25rem"}}>
+        {[{label:"Tage bis Start",val:daysLeft},{label:"km gelaufen",val:`${Math.round(doneKm*10)/10}`},{label:"Läufe",val:doneRuns},{label:"Krafteinheiten",val:gymSessions},{label:"Streak",val:`${streak}W`,hi:streak>0},{label:"Fortschritt",val:`${pct}%`}].map(s=>(
+          <div key={s.label} style={{background:C.card,border:`1px solid ${s.hi?C.amber:C.border}`,borderRadius:12,padding:"12px 14px 10px"}}>
+            <div style={{fontSize:11,color:C.muted,marginBottom:5,textTransform:"uppercase",letterSpacing:"0.06em"}}>{s.label}</div>
+            <div style={{fontSize:22,fontWeight:500,color:s.hi?C.amber:C.white}}>{s.val}</div>
+          </div>
+        ))}
+      </div>
+
+      <div style={{marginBottom:"1.25rem"}}>
+        <div style={{display:"flex",justifyContent:"space-between",fontSize:12,color:C.muted,marginBottom:8}}>
+          <span>Lauf-Fortschritt</span><span style={{color:C.purpleLight}}>{Math.round(doneKm)} / {Math.round(totalPlanKm)} km</span>
+        </div>
+        <div style={{height:5,background:C.surface,borderRadius:99,overflow:"hidden",border:`1px solid ${C.border}`}}>
+          <div style={{height:"100%",width:`${pct}%`,background:`linear-gradient(90deg,#7f50c8,${C.purpleLight})`,borderRadius:99,transition:"width .5s"}} />
+        </div>
+      </div>
+
+      {bestKm&&(<div style={{background:C.amberDim,border:`1px solid rgba(224,168,58,0.25)`,borderRadius:10,padding:"10px 14px",marginBottom:"1.25rem"}}>
+        <div style={{fontSize:11,color:C.amber,textTransform:"uppercase",letterSpacing:"0.06em",marginBottom:2}}>Persönliche Bestzeit</div>
+        <div style={{fontSize:14,color:C.white}}>{bestKm.pace.toFixed(2)} min/km · {bestKm.km} km in {bestKm.min} min</div>
+      </div>)}
+
+      <div style={{display:"flex",gap:8,marginBottom:"1.25rem"}}>
+        {tabBtn("plan","Trainingsplan")}{tabBtn("stats","Wochenübersicht")}{tabBtn("weight","Gewicht")}
+      </div>
+
+      {view==="plan"&&(<>
+        <div style={{display:"flex",gap:5,flexWrap:"wrap",marginBottom:"1.25rem"}}>
+          {PLAN.map(w=>{ const {fulfilled}=weekCredits(w,logs,lk); const isA=w.week===activeWeek,isCur=w.week===curWeek; return (
+            <button key={w.week} onClick={()=>setActiveWeek(w.week)} style={{padding:"5px 11px",fontSize:12,borderRadius:7,fontWeight:isCur?500:400,border:isA?`1px solid ${C.purple}`:`1px solid ${C.border}`,background:fulfilled?C.greenDim:isA?C.purpleDim:"transparent",color:fulfilled?C.green:isA?C.purpleLight:isCur?C.white:C.muted,transition:"all .15s"}}>
+              {isCur&&<span style={{marginRight:3}}>▶</span>}{w.week}
+            </button>); })}
+        </div>
+        {weekData&&(<div style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:14,overflow:"hidden"}}>
+          <div style={{padding:"14px 18px",borderBottom:`1px solid ${C.border}`,display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
+            <span style={{fontSize:15,fontWeight:500,color:C.white}}>{weekData.label}</span>
+            <span style={{fontSize:12,color:C.muted}}>{fmtRange(weekData.start,weekData.end)}</span>
+            {weekData.entlastung&&<span style={{fontSize:11,padding:"2px 9px",borderRadius:99,background:C.amberDim,color:C.amber}}>Entlastung</span>}
+            {weekData.marathon&&<span style={{fontSize:11,padding:"2px 9px",borderRadius:99,background:C.amberDim,color:C.amber}}>Zielwoche</span>}
+            <span style={{marginLeft:"auto",fontSize:12,color:C.muted}}>{weekPlannedKm.toFixed(1)} km</span>
+          </div>
+          <div style={{padding:"12px 18px",borderBottom:`1px solid ${C.border}`,background:C.surface,display:"flex",gap:16,flexWrap:"wrap",alignItems:"center"}}>
+            <div style={{flex:1,minWidth:120}}>
+              <div style={{display:"flex",justifyContent:"space-between",fontSize:11,color:C.muted,marginBottom:5}}>
+                <span>Wochenziel</span><span style={{color:wc.fulfilled?C.green:C.purpleLight}}>{wc.earned} / {wc.needed} Credits</span>
+              </div>
+              <div style={{height:4,background:C.card,borderRadius:99,overflow:"hidden"}}>
+                <div style={{height:"100%",width:`${Math.min(100,(wc.earned/Math.max(wc.needed,1))*100)}%`,background:wc.fulfilled?C.green:C.purple,borderRadius:99,transition:"width .4s"}} />
+              </div>
+            </div>
+            <div style={{display:"flex",gap:14,fontSize:12,color:C.muted,flexShrink:0}}>
+              <span style={{color:C.white}}>{weekDoneKm.toFixed(1)} <span style={{color:C.muted}}>km</span></span>
+              {weekGym>0&&<span style={{color:C.blue}}>{weekGym} KT</span>}
+              {wc.fulfilled&&<span style={{color:C.green,fontWeight:500}}>Erfüllt</span>}
+            </div>
+          </div>
+          <div style={{padding:"8px 18px",borderBottom:`1px solid ${C.border}`,fontSize:11,color:C.muted,display:"flex",gap:16,flexWrap:"wrap"}}>
+            <span>Locker = 1 Credit</span><span>Langer Lauf = 2 Credits</span><span>Kraft = 1 Credit</span>
+          </div>
+          <div style={{padding:"10px 12px",display:"flex",flexDirection:"column",gap:6}}>
+            {fullWeek.map(row=>{
+              const k=lk(row.date,row.day),logged=logs[k],status=logged?.status;
+              let rowBg=row.isRun?C.surface:C.grayDim,rowBorder=C.border;
+              if(status==="done"){rowBg=C.greenDim;rowBorder="rgba(93,190,163,0.3)";}
+              if(status==="missed"){rowBg=C.redDim;rowBorder="rgba(224,96,96,0.3)";}
+              if(status==="gym"){rowBg=C.blueDim;rowBorder="rgba(110,168,224,0.3)";}
+              const ts=runTypeStyle(row.type),gymT=GYM_TYPES.find(g=>g.id===logged?.gymType);
+              return (
+                <div key={k} onClick={()=>openChoose(row)} style={{display:"flex",alignItems:"center",gap:10,padding:"10px 12px",borderRadius:10,border:`1px solid ${rowBorder}`,background:rowBg,transition:"all .15s",cursor:"pointer",opacity:!row.isRun&&!status?0.6:1,minWidth:0}}>
+                  <div style={{width:32,height:32,borderRadius:8,flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",fontSize:12,fontWeight:500,background:status==="done"?"rgba(93,190,163,0.18)":status==="missed"?"rgba(224,96,96,0.18)":status==="gym"?"rgba(110,168,224,0.18)":row.isRun?C.purpleDim:"rgba(255,255,255,0.04)",color:status==="done"?C.green:status==="missed"?C.red:status==="gym"?C.blue:row.isRun?C.purpleLight:C.muted}}>{row.day}</div>
+                  <div style={{flex:1,minWidth:0}}>
+                    <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
+                      {!row.isRun&&!status?<span style={{fontSize:14,color:C.muted}}>Ruhetag</span>
+                        :row.isRun?<><span style={{fontWeight:500,fontSize:15,color:C.white}}>{row.km} km</span><span style={{fontSize:11,padding:"2px 8px",borderRadius:99,background:ts.bg,color:ts.color}}>{ts.label}</span>{logged?.pb&&<span style={{fontSize:11,padding:"2px 8px",borderRadius:99,background:C.amberDim,color:C.amber}}>PB</span>}</>:null}
+                      {status==="gym"&&<span style={{fontSize:11,padding:"2px 8px",borderRadius:99,background:C.blueDim,color:C.blue}}>{gymT?.label||"Kraft"}</span>}
+                    </div>
+                    {status==="done"&&<div style={{fontSize:12,color:C.green,display:"flex",gap:10,flexWrap:"wrap",marginTop:2}}><span>✓ {logged.km} km</span>{logged.min&&<span>{logged.min} min · {(parseFloat(logged.min)/parseFloat(logged.km)).toFixed(2)} min/km</span>}{logged.bpm&&<span>{logged.bpm} bpm</span>}{logged.note&&<span style={{color:C.muted,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{logged.note}</span>}</div>}
+                    {status==="missed"&&<div style={{fontSize:12,color:C.red,marginTop:2}}>nicht gelaufen</div>}
+                    {status==="gym"&&<div style={{fontSize:12,color:C.blue,display:"flex",gap:10,flexWrap:"wrap",marginTop:2}}>{logged.duration&&<span>{logged.duration} min</span>}{logged.intensity&&<span>{logged.intensity}</span>}{logged.note&&<span style={{color:C.muted,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{logged.note}</span>}</div>}
+                  </div>
+                  <Checkbox status={status} />
+                </div>
+              );
+            })}
+          </div>
+        </div>)}
+        <div style={{display:"flex",gap:16,marginTop:14,paddingLeft:4,flexWrap:"wrap"}}>
+          {[{color:C.green,label:"Gelaufen"},{color:C.blue,label:"Krafttraining"},{color:C.red,label:"Nicht gelaufen"},{color:C.muted,label:"Ruhetag"}].map(l=>(
+            <div key={l.label} style={{display:"flex",alignItems:"center",gap:6,fontSize:11,color:C.muted}}><div style={{width:8,height:8,borderRadius:2,background:l.color}} />{l.label}</div>
+          ))}
+        </div>
+      </>)}
+
+      {view==="stats"&&(<div style={{display:"flex",flexDirection:"column",gap:10}}>
+        {PLAN.map(w=>{ const {earned,needed,fulfilled}=weekCredits(w,logs,lk); const allD=buildFullWeek(w); const wKm=allD.reduce((s,row)=>{ const l=logs[lk(row.date,row.day)]; return s+(l?.status==="done"?(parseFloat(l.km)||0):0); },0); const wGym=allD.filter(row=>logs[lk(row.date,row.day)]?.status==="gym").length; const pKm=w.runs.reduce((s,r)=>s+r.km,0); const past=w.week<=curWeek;
+          return (<div key={w.week} style={{background:C.card,border:`1px solid ${fulfilled?"rgba(93,190,163,0.3)":C.border}`,borderRadius:12,padding:"14px 16px",opacity:past?1:0.5}}>
+            <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:8,flexWrap:"wrap"}}>
+              <span style={{fontWeight:500,color:C.white,fontSize:14}}>{w.label}</span>
+              <span style={{fontSize:12,color:C.muted}}>{fmtRange(w.start,w.end)}</span>
+              {w.entlastung&&<span style={{fontSize:11,padding:"1px 8px",borderRadius:99,background:C.amberDim,color:C.amber}}>Entlastung</span>}
+              {fulfilled&&<span style={{marginLeft:"auto",fontSize:11,padding:"2px 9px",borderRadius:99,background:C.greenDim,color:C.green,border:`1px solid rgba(93,190,163,0.3)`}}>Erfüllt</span>}
+              {!fulfilled&&past&&w.week<curWeek&&<span style={{marginLeft:"auto",fontSize:11,padding:"2px 9px",borderRadius:99,background:C.redDim,color:C.red}}>Nicht erfüllt</span>}
+            </div>
+            <div style={{display:"flex",gap:16,fontSize:12,color:C.muted,flexWrap:"wrap",marginBottom:8}}>
+              <span>{wKm.toFixed(1)} / {pKm.toFixed(1)} km</span>
+              {wGym>0&&<span style={{color:C.blue}}>{wGym} KT</span>}
+              <span style={{color:earned>=needed?C.green:C.muted}}>{earned} / {needed} Credits</span>
+            </div>
+            <div style={{height:4,background:C.surface,borderRadius:99,overflow:"hidden"}}>
+              <div style={{height:"100%",width:`${Math.min(100,(earned/Math.max(needed,1))*100)}%`,background:fulfilled?C.green:C.purple,borderRadius:99}} />
+            </div>
+          </div>); })}
+      </div>)}
+
+      {view==="weight"&&(<div>
+        <div style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:14,padding:"1rem 1.25rem",marginBottom:12}}>
+          <div style={{fontSize:13,color:C.muted,marginBottom:12}}>Neuer Eintrag</div>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:12}}>
+            <div><label style={{fontSize:11,color:C.muted,display:"block",marginBottom:4,textTransform:"uppercase",letterSpacing:"0.06em"}}>Gewicht (kg)</label><input value={weightForm.kg} onChange={e=>setWeightForm(p=>({...p,kg:e.target.value}))} placeholder="z.B. 72.5" style={inp} /></div>
+            <div><label style={{fontSize:11,color:C.muted,display:"block",marginBottom:4,textTransform:"uppercase",letterSpacing:"0.06em"}}>Datum</label><input type="date" value={weightForm.date} onChange={e=>setWeightForm(p=>({...p,date:e.target.value}))} style={inp} /></div>
+          </div>
+          {btn(saveWeight,{background:C.purple,color:"#fff",width:"100%"},"Eintragen")}
+        </div>
+        {weights.length===0?<div style={{textAlign:"center",color:C.muted,padding:"2rem",fontSize:14}}>Noch keine Einträge</div>:(()=>{
+          const sorted=[...weights].reverse(); const first=parseFloat(weights[0]?.kg),last=parseFloat(sorted[0]?.kg),diff=last-first;
+          return (<>
+            {weights.length>1&&<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:12}}>
+              {[{label:"Aktuell",val:`${last} kg`},{label:"Veränderung",val:`${diff>0?"+":""}${diff.toFixed(1)} kg`,color:diff<=0?C.green:C.red}].map(s=>(
+                <div key={s.label} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:10,padding:"12px 14px"}}><div style={{fontSize:11,color:C.muted,marginBottom:4,textTransform:"uppercase",letterSpacing:"0.06em"}}>{s.label}</div><div style={{fontSize:20,fontWeight:500,color:s.color||C.white}}>{s.val}</div></div>
+              ))}</div>}
+            <div style={{display:"flex",flexDirection:"column",gap:6}}>
+              {sorted.map(w=>(
+                <div key={w.date} style={{display:"flex",alignItems:"center",justifyContent:"space-between",background:C.card,border:`1px solid ${C.border}`,borderRadius:10,padding:"10px 14px"}}>
+                  <span style={{fontSize:13,color:C.muted}}>{new Date(w.date).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"})}</span>
+                  <span style={{fontSize:15,fontWeight:500,color:C.white}}>{w.kg} kg</span>
+                  <button onClick={()=>setWeights(p=>p.filter(x=>x.date!==w.date))} style={{background:"transparent",border:"none",color:C.muted,fontSize:16,padding:"0 4px"}}>✕</button>
+                </div>
+              ))}
+            </div>
+          </>);
+        })()}
+      </div>)}
+
+      {modal&&(
+        <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.7)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:999,padding:"1rem"}} onClick={e=>e.target===e.currentTarget&&setModal(null)}>
+          <div style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:16,padding:"1.5rem",width:"min(360px,100%)",boxSizing:"border-box",maxHeight:"90vh",overflowY:"auto"}}>
+            {modal.mode==="choose"&&(<>
+              <div style={{fontSize:11,color:C.muted,textTransform:"uppercase",letterSpacing:"0.07em",marginBottom:4}}>Was hast du heute gemacht?</div>
+              <div style={{fontSize:16,fontWeight:500,color:C.white,marginBottom:"1.25rem"}}>{modal.row.day}{modal.row.km>0?` · ${modal.row.km} km geplant`:""}</div>
+              <div style={{display:"flex",flexDirection:"column",gap:10}}>
+                {btn(openRun,{background:C.purpleDim,color:C.purpleLight,border:`1px solid ${C.border}`,fontSize:15,padding:"14px"},<div style={{display:"flex",flexDirection:"column",gap:2}}><span style={{fontWeight:500}}>Laufen</span><span style={{fontSize:12,color:C.muted,fontWeight:400}}>Lauf eintragen oder als nicht gelaufen markieren</span></div>)}
+                {btn(openGym,{background:C.blueDim,color:C.blue,border:`1px solid rgba(110,168,224,0.25)`,fontSize:15,padding:"14px"},<div style={{display:"flex",flexDirection:"column",gap:2}}><span style={{fontWeight:500}}>Krafttraining</span><span style={{fontSize:12,color:C.muted,fontWeight:400}}>Push · Pull · Legs · Core & Mobility</span></div>)}
+              </div>
+              {logs[modal.key]&&<button onClick={()=>deleteLog(modal.key)} style={{marginTop:12,width:"100%",padding:"9px",borderRadius:9,border:`1px solid ${C.border}`,background:"transparent",color:C.muted,fontSize:13}}>Eintrag löschen</button>}
+              <button onClick={()=>setModal(null)} style={{marginTop:8,width:"100%",padding:"9px",borderRadius:9,border:`1px solid ${C.border}`,background:"transparent",color:C.muted,fontSize:13}}>Abbrechen</button>
+            </>)}
+            {modal.mode==="run"&&(<>
+              <div style={{fontSize:11,color:C.muted,textTransform:"uppercase",letterSpacing:"0.07em",marginBottom:4}}>Lauf eintragen</div>
+              <div style={{fontSize:16,fontWeight:500,color:C.white,marginBottom:"1.25rem"}}>{modal.row.day}{modal.row.km>0?` · ${modal.row.km} km`:""}</div>
+              {[{label:"Gelaufene km",key:"km",ph:String(modal.row.km||"")},{label:"Zeit (Minuten)",key:"min",ph:"z.B. 35"},{label:"Herzfrequenz (Ø bpm)",key:"bpm",ph:"z.B. 138"},{label:"Notiz",key:"note",ph:"optional"}].map(f=>(
+                <div key={f.key} style={{marginBottom:10}}><label style={{fontSize:11,color:C.muted,display:"block",marginBottom:4,textTransform:"uppercase",letterSpacing:"0.06em"}}>{f.label}</label><input value={runForm[f.key]} onChange={e=>setRunForm(p=>({...p,[f.key]:e.target.value}))} placeholder={f.ph} style={inp} /></div>
+              ))}
+              <div style={{display:"flex",gap:8,marginTop:"1rem"}}>
+                {btn(()=>saveRun("done"),{flex:1,background:C.purple,color:"#fff"},"Gelaufen")}
+                {btn(()=>saveRun("missed"),{flex:1,background:C.redDim,color:C.red,border:`1px solid rgba(224,96,96,0.4)`},"Nicht gelaufen")}
+              </div>
+              <button onClick={()=>setModal(m=>({...m,mode:"choose"}))} style={{marginTop:8,width:"100%",padding:"9px",borderRadius:9,border:`1px solid ${C.border}`,background:"transparent",color:C.muted,fontSize:13}}>← Zurück</button>
+            </>)}
+            {modal.mode==="gym"&&(<>
+              <div style={{fontSize:11,color:C.muted,textTransform:"uppercase",letterSpacing:"0.07em",marginBottom:4}}>Krafttraining eintragen</div>
+              <div style={{fontSize:16,fontWeight:500,color:C.white,marginBottom:"1.25rem"}}>{modal.row.day}</div>
+              <label style={{fontSize:11,color:C.muted,display:"block",marginBottom:6,textTransform:"uppercase",letterSpacing:"0.06em"}}>Art des Trainings</label>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:14}}>
+                {GYM_TYPES.map(g=>(<button key={g.id} onClick={()=>setGymForm(p=>({...p,gymType:g.id}))} style={{padding:"10px 12px",borderRadius:9,textAlign:"left",border:gymForm.gymType===g.id?`1px solid ${C.blue}`:`1px solid ${C.border}`,background:gymForm.gymType===g.id?C.blueDim:"transparent",transition:"all .15s"}}><div style={{fontWeight:500,fontSize:13,color:gymForm.gymType===g.id?C.blue:C.white}}>{g.label}</div><div style={{fontSize:11,color:C.muted,marginTop:2}}>{g.desc}</div></button>))}
+              </div>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:10}}>
+                <div><label style={{fontSize:11,color:C.muted,display:"block",marginBottom:4,textTransform:"uppercase",letterSpacing:"0.06em"}}>Dauer (Minuten)</label><input value={gymForm.duration} onChange={e=>setGymForm(p=>({...p,duration:e.target.value}))} placeholder="z.B. 60" style={inp} /></div>
+                <div><label style={{fontSize:11,color:C.muted,display:"block",marginBottom:4,textTransform:"uppercase",letterSpacing:"0.06em"}}>Intensität</label><div style={{display:"flex",gap:4}}>{INTENSITY.map(v=>(<button key={v} onClick={()=>setGymForm(p=>({...p,intensity:v}))} style={{flex:1,padding:"9px 4px",fontSize:12,borderRadius:8,border:gymForm.intensity===v?`1px solid ${C.purple}`:`1px solid ${C.border}`,background:gymForm.intensity===v?C.purpleDim:"transparent",color:gymForm.intensity===v?C.purpleLight:C.muted,transition:"all .15s"}}>{v}</button>))}</div></div>
+              </div>
+              <div style={{marginBottom:10}}><label style={{fontSize:11,color:C.muted,display:"block",marginBottom:4,textTransform:"uppercase",letterSpacing:"0.06em"}}>Notiz</label><input value={gymForm.note} onChange={e=>setGymForm(p=>({...p,note:e.target.value}))} placeholder="z.B. Bankdrücken PR!" style={inp} /></div>
+              {btn(saveGym,{width:"100%",marginTop:"0.5rem",background:C.blue,color:"#0e0e12"},"Speichern")}
+              <button onClick={()=>setModal(m=>({...m,mode:"choose"}))} style={{marginTop:8,width:"100%",padding:"9px",borderRadius:9,border:`1px solid ${C.border}`,background:"transparent",color:C.muted,fontSize:13}}>← Zurück</button>
+            </>)}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
