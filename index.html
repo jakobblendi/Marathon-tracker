@@ -21,7 +21,7 @@
 </head>
 <body>
 <div id="root"></div>
-<script type="text/babel">
+<script type="text/babel" data-presets="react">
 const{useState,useEffect,useRef}=React;
 const MARATHON_DATE=new Date("2026-10-10");
 const ALL_DAYS=["Mo","Di","Mi","Do","Fr","Sa","So"];
@@ -47,56 +47,56 @@ const PLAN=[
 ];
 const totalPlanKm=PLAN.reduce((s,w)=>s+w.runs.reduce((a,r)=>a+r.km,0),0);
 const SK="marathon_v9",WK="marathon_weight_v5",PK="marathon_pushups_v2";
-function load(k,d={}){try{const r=localStorage.getItem(k);return r?JSON.parse(r):d;}catch{return d;}}
-function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch{}}
+function load(k,d){if(d===undefined)d={};try{const r=localStorage.getItem(k);return r?JSON.parse(r):d;}catch(e){return d;}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 function daysUntil(d){const n=new Date();n.setHours(0,0,0,0);return Math.ceil((new Date(d)-n)/86400000);}
 function getCurrentWeek(){const t=new Date();t.setHours(0,0,0,0);for(let i=PLAN.length-1;i>=0;i--){if(new Date(PLAN[i].start)<=t)return PLAN[i].week;}return 1;}
-function fmtRange(s,e){const f=d=>`${new Date(d).getDate()}.${new Date(d).getMonth()+1}.`;return`${f(s)} – ${f(e)}`;}
-function buildFullWeek(w){const di={Mo:0,Di:1,Mi:2,Do:3,Fr:4,Sa:5,So:6};const mon=new Date(w.start);const dow=mon.getDay();mon.setDate(mon.getDate()+(dow===0?-6:1-dow));return ALL_DAYS.map(day=>{const d=new Date(mon);d.setDate(mon.getDate()+di[day]);const ds=d.toISOString().split("T")[0];const run=w.runs.find(r=>r.day===day);return run?{...run,date:ds,isRun:true}:{day,date:ds,km:0,type:"rest",isRun:false};});}
-function getRunLog(l){return l?.run||null;}
-function getGymLog(l){return l?.gym||null;}
-function weekCredits(wd,logs,lk){const needed=wd.runs.filter(r=>r.type!=="rest").reduce((s,r)=>s+kmToCredits(r.km),0);let earned=0;buildFullWeek(wd).forEach(row=>{const l=logs[lk(row.date,row.day)];const run=getRunLog(l);const gym=getGymLog(l);if(run?.status==="done")earned+=kmToCredits(parseFloat(run.km)||row.km||0);if(gym)earned+=1;});return{earned,needed:Math.round(needed*2)/2,fulfilled:earned>=needed};}
-function calcStreak(logs,lk){const cw=getCurrentWeek();let s=0;for(let i=cw-1;i>=1;i--){const w=PLAN.find(p=>p.week===i);if(!w)break;if(weekCredits(w,logs,lk).fulfilled)s++;else break;}return s;}
+function fmtRange(s,e){const f=function(d){return new Date(d).getDate()+"."+(new Date(d).getMonth()+1)+".";};return f(s)+" – "+f(e);}
+function buildFullWeek(w){const di={Mo:0,Di:1,Mi:2,Do:3,Fr:4,Sa:5,So:6};const mon=new Date(w.start);const dow=mon.getDay();mon.setDate(mon.getDate()+(dow===0?-6:1-dow));return ALL_DAYS.map(function(day){const d=new Date(mon);d.setDate(mon.getDate()+di[day]);const ds=d.toISOString().split("T")[0];const run=w.runs.find(function(r){return r.day===day;});return run?Object.assign({},run,{date:ds,isRun:true}):{day:day,date:ds,km:0,type:"rest",isRun:false};});}
+function getRunLog(l){return l&&l.run?l.run:null;}
+function getGymLog(l){return l&&l.gym?l.gym:null;}
+function weekCredits(wd,logs,lk){const needed=wd.runs.filter(function(r){return r.type!=="rest";}).reduce(function(s,r){return s+kmToCredits(r.km);},0);let earned=0;buildFullWeek(wd).forEach(function(row){const l=logs[lk(row.date,row.day)];const run=getRunLog(l);const gym=getGymLog(l);if(run&&run.status==="done")earned+=kmToCredits(parseFloat(run.km)||row.km||0);if(gym)earned+=1;});return{earned:earned,needed:Math.round(needed*2)/2,fulfilled:earned>=needed};}
+function calcStreak(logs,lk){const cw=getCurrentWeek();let s=0;for(let i=cw-1;i>=1;i--){const w=PLAN.find(function(p){return p.week===i;});if(!w)break;if(weekCredits(w,logs,lk).fulfilled)s++;else break;}return s;}
 function calcPushupStreak(p){const d=new Date();d.setHours(0,0,0,0);let s=0;while(true){const ds=d.toISOString().split("T")[0];if(p[ds]){s++;d.setDate(d.getDate()-1);}else break;}return s;}
-function getBestPace(logs){let b=null;Object.values(logs).forEach(l=>{const r=getRunLog(l);if(r?.status==="done"&&r.km&&r.min){const p=parseFloat(r.min)/parseFloat(r.km);if(!b||p<b.pace)b={pace:p,km:r.km,min:r.min};}});return b;}
-function getLongestRun(logs){let b=null;Object.values(logs).forEach(l=>{const r=getRunLog(l);if(r?.status==="done"&&r.km){const km=parseFloat(r.km);if(!b||km>b.km)b={km,min:r.min};}});return b;}
+function getBestPace(logs){let b=null;Object.values(logs).forEach(function(l){const r=getRunLog(l);if(r&&r.status==="done"&&r.km&&r.min){const p=parseFloat(r.min)/parseFloat(r.km);if(!b||p<b.pace)b={pace:p,km:r.km,min:r.min};}});return b;}
+function getLongestRun(logs){let b=null;Object.values(logs).forEach(function(l){const r=getRunLog(l);if(r&&r.status==="done"&&r.km){const km=parseFloat(r.km);if(!b||km>b.km)b={km:km,min:r.min};}});return b;}
 const MILESTONES=[
-  {id:"first",label:"Erster Lauf",icon:"★",check:(_,__,runs)=>runs>=1},
-  {id:"10k",label:"10 km Lauf",icon:"⬡",check:(max)=>max>=10},
-  {id:"half",label:"Halbmarathon",icon:"◈",check:(max)=>max>=21.1},
-  {id:"30k",label:"30 km Lauf",icon:"◆",check:(max)=>max>=30},
-  {id:"100ktot",label:"100 km gesamt",icon:"▲",check:(_,tot)=>tot>=100},
-  {id:"200ktot",label:"200 km gesamt",icon:"▲▲",check:(_,tot)=>tot>=200},
-  {id:"300ktot",label:"300 km gesamt",icon:"▲▲▲",check:(_,tot)=>tot>=300},
+  {id:"first",label:"Erster Lauf",icon:"★",check:function(max,tot,runs){return runs>=1;}},
+  {id:"10k",label:"10 km Lauf",icon:"⬡",check:function(max){return max>=10;}},
+  {id:"half",label:"Halbmarathon",icon:"◈",check:function(max){return max>=21.1;}},
+  {id:"30k",label:"30 km Lauf",icon:"◆",check:function(max){return max>=30;}},
+  {id:"100ktot",label:"100 km gesamt",icon:"▲",check:function(max,tot){return tot>=100;}},
+  {id:"200ktot",label:"200 km gesamt",icon:"▲▲",check:function(max,tot){return tot>=200;}},
+  {id:"300ktot",label:"300 km gesamt",icon:"▲▲▲",check:function(max,tot){return tot>=300;}},
 ];
-function getEarnedMs(logs){const runs=Object.values(logs).map(l=>getRunLog(l)).filter(r=>r?.status==="done");const total=runs.reduce((s,r)=>s+(parseFloat(r.km)||0),0);const max=runs.reduce((m,r)=>Math.max(m,parseFloat(r.km)||0),0);return MILESTONES.filter(m=>m.check(max,total,runs.length));}
+function getEarnedMs(logs){const runs=Object.values(logs).map(function(l){return getRunLog(l);}).filter(function(r){return r&&r.status==="done";});const total=runs.reduce(function(s,r){return s+(parseFloat(r.km)||0);},0);const max=runs.reduce(function(m,r){return Math.max(m,parseFloat(r.km)||0);},0);return MILESTONES.filter(function(m){return m.check(max,total,runs.length);});}
 const C={bg:"#0e0e12",surface:"#16161d",card:"#1c1c26",border:"rgba(138,99,210,0.18)",purple:"#9b6fe0",purpleLight:"#c4a6f5",purpleDim:"rgba(138,99,210,0.12)",white:"#f0eeff",muted:"rgba(240,238,255,0.45)",dimmer:"rgba(240,238,255,0.22)",green:"#5dbea3",greenDim:"rgba(93,190,163,0.12)",amber:"#e0a83a",amberDim:"rgba(224,168,58,0.12)",red:"#e06060",redDim:"rgba(224,96,96,0.12)",blue:"#6ea8e0",blueDim:"rgba(110,168,224,0.12)",teal:"#3fcfc0",tealDim:"rgba(63,207,192,0.12)",grayDim:"rgba(240,238,255,0.04)"};
-const rts=t=>({locker:{bg:C.purpleDim,color:C.purpleLight,label:"Locker"},lang:{bg:"rgba(93,190,163,0.14)",color:C.green,label:"Langer Lauf"},marathon:{bg:"rgba(224,168,58,0.14)",color:C.amber,label:"Marathon!"},rest:{bg:C.grayDim,color:C.muted,label:"Ruhetag"}}[t]||{bg:C.grayDim,color:C.muted,label:"Ruhetag"});
+function rts(t){const m={locker:{bg:C.purpleDim,color:C.purpleLight,label:"Locker"},lang:{bg:"rgba(93,190,163,0.14)",color:C.green,label:"Langer Lauf"},marathon:{bg:"rgba(224,168,58,0.14)",color:C.amber,label:"Marathon!"},rest:{bg:C.grayDim,color:C.muted,label:"Ruhetag"}};return m[t]||{bg:C.grayDim,color:C.muted,label:"Ruhetag"};}
 const GYM=[{id:"push",label:"Push",desc:"Brust · Schultern · Trizeps"},{id:"pull",label:"Pull",desc:"Rücken · Bizeps"},{id:"legs",label:"Legs",desc:"Beine · Gesäß · Core"},{id:"core",label:"Core & Mobility",desc:"Rumpf · Dehnen · Beweglichkeit"},{id:"other",label:"Sonstiges",desc:"Freies Eintragen"}];
 const INT=["Leicht","Mittel","Schwer"];
-const lk=(date,day)=>`${date}_${day}`;
-const inp={width:"100%",boxSizing:"border-box",padding:"10px 12px",fontSize:16,borderRadius:8,border:`1px solid ${C.border}`,background:C.surface,color:C.white,outline:"none"};
+function lk(date,day){return date+"_"+day;}
+const inp={width:"100%",boxSizing:"border-box",padding:"10px 12px",fontSize:16,borderRadius:8,border:"1px solid "+C.border,background:C.surface,color:C.white,outline:"none"};
 
 function App(){
-  const[logs,setLogs]=useState(()=>load(SK));
-  const[weights,setWeights]=useState(()=>load(WK,[]));
-  const[pushups,setPushups]=useState(()=>load(PK,{}));
-  const[activeWeek,setActiveWeek]=useState(getCurrentWeek);
-  const[view,setView]=useState("plan");
-  const[modal,setModal]=useState(null);
-  const[celebration,setCelebration]=useState(null);
-  const[confetti,setConfetti]=useState([]);
-  const[runForm,setRunForm]=useState({km:"",min:"",bpm:"",note:""});
-  const[gymForm,setGymForm]=useState({gymType:"",duration:"",intensity:"Mittel",note:""});
-  const[weightForm,setWeightForm]=useState({kg:"",date:new Date().toISOString().split("T")[0]});
+  const sl=useState(function(){return load(SK,{});});const logs=sl[0],setLogs=sl[1];
+  const sw=useState(function(){return load(WK,[]);});const weights=sw[0],setWeights=sw[1];
+  const sp=useState(function(){return load(PK,{});});const pushups=sp[0],setPushups=sp[1];
+  const sa=useState(getCurrentWeek);const activeWeek=sa[0],setActiveWeek=sa[1];
+  const sv=useState("plan");const view=sv[0],setView=sv[1];
+  const sm=useState(null);const modal=sm[0],setModal=sm[1];
+  const sc=useState(null);const celebration=sc[0],setCelebration=sc[1];
+  const scf=useState([]);const confetti=scf[0],setConfetti=scf[1];
+  const sr=useState({km:"",min:"",bpm:"",note:""});const runForm=sr[0],setRunForm=sr[1];
+  const sg=useState({gymType:"",duration:"",intensity:"Mittel",note:""});const gymForm=sg[0],setGymForm=sg[1];
+  const swf=useState({kg:"",date:new Date().toISOString().split("T")[0]});const weightForm=swf[0],setWeightForm=swf[1];
   const touchX=useRef(null);
 
-  useEffect(()=>{save(SK,logs);},[logs]);
-  useEffect(()=>{save(WK,weights);},[weights]);
-  useEffect(()=>{save(PK,pushups);},[pushups]);
+  useEffect(function(){save(SK,logs);},[logs]);
+  useEffect(function(){save(WK,weights);},[weights]);
+  useEffect(function(){save(PK,pushups);},[pushups]);
 
-  const doneKm=Object.values(logs).reduce((s,l)=>{const r=getRunLog(l);return s+(r?.status==="done"?(parseFloat(r.km)||0):0);},0);
-  const doneRuns=Object.values(logs).filter(l=>getRunLog(l)?.status==="done").length;
+  const doneKm=Object.values(logs).reduce(function(s,l){const r=getRunLog(l);return s+(r&&r.status==="done"?(parseFloat(r.km)||0):0);},0);
+  const doneRuns=Object.values(logs).filter(function(l){const r=getRunLog(l);return r&&r.status==="done";}).length;
   const pushupDays=Object.values(pushups).filter(Boolean).length;
   const pushupStreak=calcPushupStreak(pushups);
   const daysLeft=daysUntil(MARATHON_DATE);
@@ -105,29 +105,29 @@ function App(){
   const bestPace=getBestPace(logs);
   const longestRun=getLongestRun(logs);
   const earnedMs=getEarnedMs(logs);
-  const weekData=PLAN.find(w=>w.week===activeWeek);
+  const weekData=PLAN.find(function(w){return w.week===activeWeek;});
   const curWeek=getCurrentWeek();
   const fullWeek=weekData?buildFullWeek(weekData):[];
   const wc=weekData?weekCredits(weekData,logs,lk):{earned:0,needed:0,fulfilled:false};
-  const weekDoneKm=fullWeek.reduce((s,row)=>{const r=getRunLog(logs[lk(row.date,row.day)]);return s+(r?.status==="done"?(parseFloat(r.km)||0):0);},0);
-  const weekPlanned=weekData?weekData.runs.reduce((s,r)=>s+r.km,0):0;
-  const weekGym=fullWeek.filter(row=>!!getGymLog(logs[lk(row.date,row.day)])).length;
-  const weekPushups=fullWeek.filter(row=>pushups[row.date]).length;
+  const weekDoneKm=fullWeek.reduce(function(s,row){const r=getRunLog(logs[lk(row.date,row.day)]);return s+(r&&r.status==="done"?(parseFloat(r.km)||0):0);},0);
+  const weekPlanned=weekData?weekData.runs.reduce(function(s,r){return s+r.km;},0):0;
+  const weekGym=fullWeek.filter(function(row){return !!getGymLog(logs[lk(row.date,row.day)]);}).length;
+  const weekPushups=fullWeek.filter(function(row){return pushups[row.date];}).length;
 
   function onTS(e){touchX.current=e.touches[0].clientX;}
-  function onTE(e){if(touchX.current===null)return;const diff=touchX.current-e.changedTouches[0].clientX;if(Math.abs(diff)>50){if(diff>0&&activeWeek<PLAN.length)setActiveWeek(w=>w+1);if(diff<0&&activeWeek>1)setActiveWeek(w=>w-1);}touchX.current=null;}
+  function onTE(e){if(touchX.current===null)return;const diff=touchX.current-e.changedTouches[0].clientX;if(Math.abs(diff)>50){if(diff>0&&activeWeek<PLAN.length)setActiveWeek(function(w){return w+1;});if(diff<0&&activeWeek>1)setActiveWeek(function(w){return w-1;});}touchX.current=null;}
 
-  function openDay(row){const k=lk(row.date,row.day);const ex=logs[k]||{};const er=getRunLog(ex);const eg=getGymLog(ex);setRunForm({km:er?.km||row.km||"",min:er?.min||"",bpm:er?.bpm||"",note:er?.note||""});setGymForm({gymType:eg?.gymType||"",duration:eg?.duration||"",intensity:eg?.intensity||"Mittel",note:eg?.note||""});setModal({mode:"day",row,key:k});}
+  function openDay(row){const k=lk(row.date,row.day);const ex=logs[k]||{};const er=getRunLog(ex);const eg=getGymLog(ex);setRunForm({km:(er&&er.km)||row.km||"",min:(er&&er.min)||"",bpm:(er&&er.bpm)||"",note:(er&&er.note)||""});setGymForm({gymType:(eg&&eg.gymType)||"",duration:(eg&&eg.duration)||"",intensity:(eg&&eg.intensity)||"Mittel",note:(eg&&eg.note)||""});setModal({mode:"day",row:row,key:k});}
 
-  function saveRun(status,movedToDay){const k=modal.key;let pb=false;if(status==="done"&&runForm.km&&runForm.min){const pace=parseFloat(runForm.min)/parseFloat(runForm.km);const cur=getBestPace(logs);if(!cur||pace<cur.pace)pb=true;}const prevMs=getEarnedMs(logs).map(m=>m.id);const newLogs={...logs,[k]:{...logs[k],run:{...runForm,status,pb,movedToDay:movedToDay||null}}};setLogs(newLogs);const newMs=getEarnedMs(newLogs).filter(m=>!prevMs.includes(m.id));if(newMs.length>0){setCelebration(newMs[0]);setConfetti(Array.from({length:40},(_,i)=>({id:i,x:Math.random()*100,delay:Math.random()*0.5,color:["#9b6fe0","#f0eeff","#5dbea3","#e0a83a","#6ea8e0"][i%5],size:Math.random()*6+4})));setTimeout(()=>setCelebration(null),3500);}setModal(m=>({...m,mode:"day"}));}
+  function saveRun(status,movedToDay){const k=modal.key;let pb=false;if(status==="done"&&runForm.km&&runForm.min){const pace=parseFloat(runForm.min)/parseFloat(runForm.km);const cur=getBestPace(logs);if(!cur||pace<cur.pace)pb=true;}const prevMs=getEarnedMs(logs).map(function(m){return m.id;});const newLogs=Object.assign({},logs);newLogs[k]=Object.assign({},logs[k],{run:Object.assign({},runForm,{status:status,pb:pb,movedToDay:movedToDay||null})});setLogs(newLogs);const newMs=getEarnedMs(newLogs).filter(function(m){return prevMs.indexOf(m.id)===-1;});if(newMs.length>0){setCelebration(newMs[0]);const cols=["#9b6fe0","#f0eeff","#5dbea3","#e0a83a","#6ea8e0"];const arr=[];for(let i=0;i<40;i++){arr.push({id:i,x:Math.random()*100,delay:Math.random()*0.5,color:cols[i%5],size:Math.random()*6+4});}setConfetti(arr);setTimeout(function(){setCelebration(null);},3500);}setModal(function(m){return Object.assign({},m,{mode:"day"});});}
 
-  function saveGym(){const k=modal.key;const mi=modal.moveGymDay?{movedToDay:modal.moveGymDay}:{};setLogs(p=>({...p,[k]:{...p[k],gym:{...gymForm,...mi}}}));setModal(m=>({...m,mode:"day"}));}
-  function deleteRun(){const k=modal.key;setLogs(p=>{const n={...p};if(n[k]){delete n[k].run;if(!n[k].gym)delete n[k];}return n;});setModal(m=>({...m,mode:"day"}));}
-  function deleteGym(){const k=modal.key;setLogs(p=>{const n={...p};if(n[k]){delete n[k].gym;if(!n[k].run)delete n[k];}return n;});setModal(m=>({...m,mode:"day"}));}
-  function saveWeight(){if(!weightForm.kg)return;setWeights(p=>[...p.filter(w=>w.date!==weightForm.date),{...weightForm}].sort((a,b)=>a.date.localeCompare(b.date)));setWeightForm(f=>({...f,kg:""}));}
-  function togglePushup(ds,e){e.stopPropagation();setPushups(p=>({...p,[ds]:!p[ds]}));}
+  function saveGym(){const k=modal.key;const mi=modal.moveGymDay?{movedToDay:modal.moveGymDay}:{};setLogs(function(p){const n=Object.assign({},p);n[k]=Object.assign({},p[k],{gym:Object.assign({},gymForm,mi)});return n;});setModal(function(m){return Object.assign({},m,{mode:"day"});});}
+  function deleteRun(){const k=modal.key;setLogs(function(p){const n=Object.assign({},p);if(n[k]){delete n[k].run;if(!n[k].gym)delete n[k];}return n;});setModal(function(m){return Object.assign({},m,{mode:"day"});});}
+  function deleteGym(){const k=modal.key;setLogs(function(p){const n=Object.assign({},p);if(n[k]){delete n[k].gym;if(!n[k].run)delete n[k];}return n;});setModal(function(m){return Object.assign({},m,{mode:"day"});});}
+  function saveWeight(){if(!weightForm.kg)return;setWeights(function(p){const filtered=p.filter(function(w){return w.date!==weightForm.date;});filtered.push(Object.assign({},weightForm));return filtered.sort(function(a,b){return a.date.localeCompare(b.date);});});setWeightForm(function(f){return Object.assign({},f,{kg:""});});}
+  function togglePushup(ds,e){e.stopPropagation();setPushups(function(p){const n=Object.assign({},p);n[ds]=!p[ds];return n;});}
 
-  const tab=(id,label)=><button onClick={()=>setView(id)} style={{flex:1,padding:"9px",fontSize:13,borderRadius:8,cursor:"pointer",fontWeight:view===id?700:400,border:view===id?`1px solid ${C.purple}`:`1px solid ${C.border}`,background:view===id?C.purpleDim:"transparent",color:view===id?C.purpleLight:C.muted}}>{label}</button>;
+  function tab(id,label){return React.createElement("button",{onClick:function(){setView(id);},style:{flex:1,padding:"9px",fontSize:13,borderRadius:8,cursor:"pointer",fontWeight:view===id?700:400,border:view===id?"1px solid "+C.purple:"1px solid "+C.border,background:view===id?C.purpleDim:"transparent",color:view===id?C.purpleLight:C.muted}},label);}
 
   return(
     <div style={{background:C.bg,minHeight:"100vh",overflowX:"hidden"}}>
@@ -136,59 +136,59 @@ function App(){
       <div style={{marginBottom:"1.25rem"}}>
         <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:4,flexWrap:"wrap"}}>
           <span style={{fontSize:24,fontWeight:700,color:C.white,letterSpacing:"-0.5px"}}>Marathon 2026</span>
-          <span style={{fontSize:12,padding:"3px 10px",borderRadius:99,background:C.purpleDim,color:C.purpleLight,border:`1px solid rgba(138,99,210,0.3)`}}>Lissabon</span>
+          <span style={{fontSize:12,padding:"3px 10px",borderRadius:99,background:C.purpleDim,color:C.purpleLight,border:"1px solid rgba(138,99,210,0.3)"}}>Lissabon</span>
         </div>
         <p style={{margin:0,fontSize:13,color:C.muted}}>10. Oktober · {Math.round(totalPlanKm)} km Trainingsplan</p>
       </div>
 
       <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8,marginBottom:"1rem"}}>
-        {[{label:"Tage noch",val:daysLeft},{label:"km gelaufen",val:Math.round(doneKm*10)/10},{label:"Fortschritt",val:`${pct}%`},{label:"Läufe",val:doneRuns},{label:"Lauf-Streak",val:`${streak}W`,hi:streak>0,hc:C.purple},{label:"LS-Streak",val:`${pushupStreak}T`,hi:pushupStreak>0,hc:C.amber}].map(s=>(
-          <div key={s.label} style={{background:C.card,border:`1px solid ${s.hi?s.hc:C.border}`,borderRadius:12,padding:"11px 12px"}}>
+        {[{label:"Tage noch",val:daysLeft},{label:"km gelaufen",val:Math.round(doneKm*10)/10},{label:"Fortschritt",val:pct+"%"},{label:"Läufe",val:doneRuns},{label:"Lauf-Streak",val:streak+"W",hi:streak>0,hc:C.purple},{label:"LS-Streak",val:pushupStreak+"T",hi:pushupStreak>0,hc:C.amber}].map(function(s){return(
+          <div key={s.label} style={{background:C.card,border:"1px solid "+(s.hi?s.hc:C.border),borderRadius:12,padding:"11px 12px"}}>
             <div style={{fontSize:10,color:C.muted,marginBottom:4,textTransform:"uppercase",letterSpacing:"0.06em"}}>{s.label}</div>
             <div style={{fontSize:20,fontWeight:700,color:s.hi?s.hc:C.white}}>{s.val}</div>
           </div>
-        ))}
+        );})}
       </div>
 
       <div style={{marginBottom:"1rem"}}>
         <div style={{display:"flex",justifyContent:"space-between",fontSize:12,color:C.muted,marginBottom:6}}><span>Lauf-Fortschritt</span><span style={{color:C.purpleLight}}>{Math.round(doneKm)} / {Math.round(totalPlanKm)} km</span></div>
-        <div style={{height:5,background:C.surface,borderRadius:99,overflow:"hidden",border:`1px solid ${C.border}`}}><div style={{height:"100%",width:`${pct}%`,background:`linear-gradient(90deg,#7f50c8,${C.purpleLight})`,borderRadius:99,transition:"width .5s"}}/></div>
+        <div style={{height:5,background:C.surface,borderRadius:99,overflow:"hidden",border:"1px solid "+C.border}}><div style={{height:"100%",width:pct+"%",background:"linear-gradient(90deg,#7f50c8,"+C.purpleLight+")",borderRadius:99,transition:"width .5s"}}/></div>
       </div>
 
       <div style={{marginBottom:"1rem"}}>
         <div style={{display:"flex",justifyContent:"space-between",fontSize:12,color:C.muted,marginBottom:6}}><span>Liegestütz-Streak</span><span style={{color:C.amber}}>{pushupStreak} Tage · {pushupDays} gesamt</span></div>
-        <div style={{display:"flex",gap:4}}>{fullWeek.map(row=><div key={row.date} style={{flex:1,height:28,borderRadius:6,background:pushups[row.date]?C.amber:C.surface,border:`1px solid ${pushups[row.date]?"rgba(224,168,58,0.5)":C.border}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:10,fontWeight:700,color:pushups[row.date]?"#0e0e12":C.muted}}>{row.day}</div>)}</div>
+        <div style={{display:"flex",gap:4}}>{fullWeek.map(function(row){return <div key={row.date} style={{flex:1,height:28,borderRadius:6,background:pushups[row.date]?C.amber:C.surface,border:"1px solid "+(pushups[row.date]?"rgba(224,168,58,0.5)":C.border),display:"flex",alignItems:"center",justifyContent:"center",fontSize:10,fontWeight:700,color:pushups[row.date]?"#0e0e12":C.muted}}>{row.day}</div>;})}</div>
       </div>
 
       {(bestPace||longestRun)&&<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:"1rem"}}>
-        {bestPace&&<div style={{background:C.amberDim,border:`1px solid rgba(224,168,58,0.25)`,borderRadius:10,padding:"10px 12px"}}><div style={{fontSize:10,color:C.amber,textTransform:"uppercase",letterSpacing:"0.06em",marginBottom:2}}>Bestzeit</div><div style={{fontSize:15,color:C.white,fontWeight:700}}>{bestPace.pace.toFixed(2)} <span style={{fontSize:11,color:C.muted,fontWeight:400}}>min/km</span></div><div style={{fontSize:11,color:C.muted}}>{bestPace.km} km in {bestPace.min} min</div></div>}
-        {longestRun&&<div style={{background:C.greenDim,border:`1px solid rgba(93,190,163,0.25)`,borderRadius:10,padding:"10px 12px"}}><div style={{fontSize:10,color:C.green,textTransform:"uppercase",letterSpacing:"0.06em",marginBottom:2}}>Längster Lauf</div><div style={{fontSize:15,color:C.white,fontWeight:700}}>{longestRun.km} <span style={{fontSize:11,color:C.muted,fontWeight:400}}>km</span></div>{longestRun.min&&<div style={{fontSize:11,color:C.muted}}>{longestRun.min} min · {(parseFloat(longestRun.min)/parseFloat(longestRun.km)).toFixed(2)} /km</div>}</div>}
+        {bestPace&&<div style={{background:C.amberDim,border:"1px solid rgba(224,168,58,0.25)",borderRadius:10,padding:"10px 12px"}}><div style={{fontSize:10,color:C.amber,textTransform:"uppercase",letterSpacing:"0.06em",marginBottom:2}}>Bestzeit</div><div style={{fontSize:15,color:C.white,fontWeight:700}}>{bestPace.pace.toFixed(2)} <span style={{fontSize:11,color:C.muted,fontWeight:400}}>min/km</span></div><div style={{fontSize:11,color:C.muted}}>{bestPace.km} km in {bestPace.min} min</div></div>}
+        {longestRun&&<div style={{background:C.greenDim,border:"1px solid rgba(93,190,163,0.25)",borderRadius:10,padding:"10px 12px"}}><div style={{fontSize:10,color:C.green,textTransform:"uppercase",letterSpacing:"0.06em",marginBottom:2}}>Längster Lauf</div><div style={{fontSize:15,color:C.white,fontWeight:700}}>{longestRun.km} <span style={{fontSize:11,color:C.muted,fontWeight:400}}>km</span></div>{longestRun.min&&<div style={{fontSize:11,color:C.muted}}>{longestRun.min} min · {(parseFloat(longestRun.min)/parseFloat(longestRun.km)).toFixed(2)} /km</div>}</div>}
       </div>}
 
-      {earnedMs.length>0&&<div style={{marginBottom:"1rem"}}><div style={{fontSize:11,color:C.muted,textTransform:"uppercase",letterSpacing:"0.06em",marginBottom:6}}>Meilensteine</div><div style={{display:"flex",gap:6,flexWrap:"wrap"}}>{earnedMs.map(m=><div key={m.id} style={{padding:"5px 12px",borderRadius:99,fontSize:12,fontWeight:700,border:`1px solid rgba(155,111,224,0.4)`,background:C.purpleDim,color:C.purpleLight}}>{m.icon} {m.label}</div>)}</div></div>}
+      {earnedMs.length>0&&<div style={{marginBottom:"1rem"}}><div style={{fontSize:11,color:C.muted,textTransform:"uppercase",letterSpacing:"0.06em",marginBottom:6}}>Meilensteine</div><div style={{display:"flex",gap:6,flexWrap:"wrap"}}>{earnedMs.map(function(m){return <div key={m.id} style={{padding:"5px 12px",borderRadius:99,fontSize:12,fontWeight:700,border:"1px solid rgba(155,111,224,0.4)",background:C.purpleDim,color:C.purpleLight}}>{m.icon} {m.label}</div>;})}</div></div>}
 
       <div style={{display:"flex",gap:8,marginBottom:"1rem"}}>{tab("plan","Trainingsplan")}{tab("stats","Wochenübersicht")}{tab("weight","Gewicht")}</div>
 
       {view==="plan"&&<div onTouchStart={onTS} onTouchEnd={onTE} style={{touchAction:"pan-y"}}>
         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"0.75rem",gap:8}}>
-          <button onClick={()=>setActiveWeek(w=>Math.max(1,w-1))} style={{background:"transparent",border:`1px solid ${C.border}`,color:C.muted,borderRadius:8,width:40,height:40,fontSize:20,cursor:"pointer",flexShrink:0}}>‹</button>
+          <button onClick={function(){setActiveWeek(function(w){return Math.max(1,w-1);});}} style={{background:"transparent",border:"1px solid "+C.border,color:C.muted,borderRadius:8,width:40,height:40,fontSize:20,cursor:"pointer",flexShrink:0}}>‹</button>
           <div style={{display:"flex",gap:3,flexWrap:"wrap",justifyContent:"center",flex:1}}>
-            {PLAN.map(w=>{const{fulfilled}=weekCredits(w,logs,lk);const isA=w.week===activeWeek,isCur=w.week===curWeek;return<div key={w.week} onClick={()=>setActiveWeek(w.week)} style={{width:10,height:10,borderRadius:"50%",cursor:"pointer",flexShrink:0,transition:"all .2s",background:isA?C.purple:fulfilled?C.green:isCur?"rgba(196,166,245,0.4)":"rgba(240,238,255,0.12)",transform:isA?"scale(1.4)":"scale(1)"}}/>;})}
+            {PLAN.map(function(w){const fl=weekCredits(w,logs,lk).fulfilled;const isA=w.week===activeWeek,isCur=w.week===curWeek;return <div key={w.week} onClick={function(){setActiveWeek(w.week);}} style={{width:10,height:10,borderRadius:"50%",cursor:"pointer",flexShrink:0,transition:"all .2s",background:isA?C.purple:fl?C.green:isCur?"rgba(196,166,245,0.4)":"rgba(240,238,255,0.12)",transform:isA?"scale(1.4)":"scale(1)"}}/>;})}
           </div>
-          <button onClick={()=>setActiveWeek(w=>Math.min(PLAN.length,w+1))} style={{background:"transparent",border:`1px solid ${C.border}`,color:C.muted,borderRadius:8,width:40,height:40,fontSize:20,cursor:"pointer",flexShrink:0}}>›</button>
+          <button onClick={function(){setActiveWeek(function(w){return Math.min(PLAN.length,w+1);});}} style={{background:"transparent",border:"1px solid "+C.border,color:C.muted,borderRadius:8,width:40,height:40,fontSize:20,cursor:"pointer",flexShrink:0}}>›</button>
         </div>
-        {weekData&&<div style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:14,overflow:"hidden"}}>
-          <div style={{padding:"12px 16px",borderBottom:`1px solid ${C.border}`,display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
+        {weekData&&<div style={{background:C.card,border:"1px solid "+C.border,borderRadius:14,overflow:"hidden"}}>
+          <div style={{padding:"12px 16px",borderBottom:"1px solid "+C.border,display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
             <span style={{fontSize:15,fontWeight:700,color:C.white}}>{weekData.label}</span>
             <span style={{fontSize:12,color:C.muted}}>{fmtRange(weekData.start,weekData.end)}</span>
             {weekData.entlastung&&<span style={{fontSize:11,padding:"2px 8px",borderRadius:99,background:C.amberDim,color:C.amber}}>Entlastung</span>}
             {weekData.marathon&&<span style={{fontSize:11,padding:"2px 8px",borderRadius:99,background:C.amberDim,color:C.amber}}>Zielwoche</span>}
             <span style={{marginLeft:"auto",fontSize:12,color:C.muted}}>{weekPlanned.toFixed(1)} km</span>
           </div>
-          <div style={{padding:"10px 16px",borderBottom:`1px solid ${C.border}`,background:C.surface,display:"flex",gap:12,flexWrap:"wrap",alignItems:"center"}}>
+          <div style={{padding:"10px 16px",borderBottom:"1px solid "+C.border,background:C.surface,display:"flex",gap:12,flexWrap:"wrap",alignItems:"center"}}>
             <div style={{flex:1,minWidth:100}}>
               <div style={{display:"flex",justifyContent:"space-between",fontSize:11,color:C.muted,marginBottom:4}}><span>Credits</span><span style={{color:wc.fulfilled?C.green:C.purpleLight}}>{Math.round(wc.earned*2)/2} / {Math.round(wc.needed*2)/2}</span></div>
-              <div style={{height:4,background:C.card,borderRadius:99,overflow:"hidden"}}><div style={{height:"100%",width:`${Math.min(100,(wc.earned/Math.max(wc.needed,1))*100)}%`,background:wc.fulfilled?C.green:C.purple,borderRadius:99,transition:"width .4s"}}/></div>
+              <div style={{height:4,background:C.card,borderRadius:99,overflow:"hidden"}}><div style={{height:"100%",width:Math.min(100,(wc.earned/Math.max(wc.needed,1))*100)+"%",background:wc.fulfilled?C.green:C.purple,borderRadius:99,transition:"width .4s"}}/></div>
             </div>
             <div style={{display:"flex",gap:12,fontSize:12,flexShrink:0}}>
               <span style={{color:C.white}}>{weekDoneKm.toFixed(1)} <span style={{color:C.muted}}>km</span></span>
@@ -198,27 +198,27 @@ function App(){
             </div>
           </div>
           <div style={{padding:"8px 10px",display:"flex",flexDirection:"column",gap:5}}>
-            {fullWeek.map(row=>{
-              const k=lk(row.date,row.day);const logged=logs[k];const runLog=getRunLog(logged);const gymLog=getGymLog(logged);const runStatus=runLog?.status;const hasGym=!!gymLog;const pushDone=pushups[row.date];const ts=rts(row.type);const gymT=GYM.find(g=>g.id===gymLog?.gymType);const credits=row.isRun&&row.km>0?kmToCredits(row.km):null;
+            {fullWeek.map(function(row){
+              const k=lk(row.date,row.day);const logged=logs[k];const runLog=getRunLog(logged);const gymLog=getGymLog(logged);const runStatus=runLog?runLog.status:null;const hasGym=!!gymLog;const pushDone=pushups[row.date];const ts=rts(row.type);const gymT=GYM.find(function(g){return g.id===(gymLog?gymLog.gymType:null);});const credits=row.isRun&&row.km>0?kmToCredits(row.km):null;
               let rowBg=row.isRun?C.surface:C.grayDim,rowBorder=C.border;
               if(runStatus==="done"&&!hasGym){rowBg=C.greenDim;rowBorder="rgba(93,190,163,0.3)";}
               if(runStatus==="missed"&&!hasGym){rowBg=C.redDim;rowBorder="rgba(224,96,96,0.3)";}
               if(hasGym&&!runStatus){rowBg=C.blueDim;rowBorder="rgba(110,168,224,0.3)";}
               if(runStatus==="done"&&hasGym){rowBg="rgba(80,180,140,0.1)";rowBorder="rgba(93,190,163,0.4)";}
               return(
-                <div key={k} onClick={()=>openDay(row)} style={{borderRadius:10,border:`1px solid ${rowBorder}`,background:rowBg,transition:"all .15s",cursor:"pointer",opacity:(!row.isRun&&!runStatus&&!hasGym)?0.45:1}}>
+                <div key={k} onClick={function(){openDay(row);}} style={{borderRadius:10,border:"1px solid "+rowBorder,background:rowBg,transition:"all .15s",cursor:"pointer",opacity:(!row.isRun&&!runStatus&&!hasGym)?0.45:1}}>
                   <div style={{display:"flex",alignItems:"center",gap:10,padding:"11px 12px"}}>
                     <div style={{width:34,height:34,borderRadius:8,flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",fontSize:12,fontWeight:700,background:runStatus==="done"?"rgba(93,190,163,0.18)":runStatus==="missed"?"rgba(224,96,96,0.18)":row.isRun?C.purpleDim:"rgba(255,255,255,0.04)",color:runStatus==="done"?C.green:runStatus==="missed"?C.red:row.isRun?C.purpleLight:C.muted}}>{row.day}</div>
                     <div style={{flex:1,minWidth:0}}>
                       <div style={{display:"flex",alignItems:"center",gap:7,flexWrap:"wrap"}}>
-                        {!row.isRun&&!runStatus&&!hasGym?<span style={{fontSize:14,color:C.muted}}>Ruhetag</span>:row.isRun?<><span style={{fontWeight:700,fontSize:15,color:C.white}}>{row.km} km</span><span style={{fontSize:11,padding:"2px 7px",borderRadius:99,background:ts.bg,color:ts.color}}>{ts.label}</span>{credits&&<span style={{fontSize:11,color:C.muted}}>{credits} Cr.</span>}{runLog?.pb&&<span style={{fontSize:11,padding:"2px 7px",borderRadius:99,background:C.amberDim,color:C.amber}}>PB</span>}</>:null}
-                        {hasGym&&<span style={{fontSize:11,padding:"2px 7px",borderRadius:99,background:C.blueDim,color:C.blue}}>{gymT?.label||"Kraft"}</span>}
+                        {!row.isRun&&!runStatus&&!hasGym?<span style={{fontSize:14,color:C.muted}}>Ruhetag</span>:row.isRun?<React.Fragment><span style={{fontWeight:700,fontSize:15,color:C.white}}>{row.km} km</span><span style={{fontSize:11,padding:"2px 7px",borderRadius:99,background:ts.bg,color:ts.color}}>{ts.label}</span>{credits&&<span style={{fontSize:11,color:C.muted}}>{credits} Cr.</span>}{runLog&&runLog.pb&&<span style={{fontSize:11,padding:"2px 7px",borderRadius:99,background:C.amberDim,color:C.amber}}>PB</span>}</React.Fragment>:null}
+                        {hasGym&&<span style={{fontSize:11,padding:"2px 7px",borderRadius:99,background:C.blueDim,color:C.blue}}>{gymT?gymT.label:"Kraft"}</span>}
                       </div>
                       {runStatus==="done"&&<div style={{fontSize:12,color:C.green,display:"flex",gap:8,flexWrap:"wrap",marginTop:2}}><span>✓ {runLog.km} km</span>{runLog.movedToDay&&<span style={{color:C.teal}}>→ {runLog.movedToDay}</span>}{runLog.min&&<span>{runLog.min} min · {(parseFloat(runLog.min)/parseFloat(runLog.km)).toFixed(2)} /km</span>}{runLog.bpm&&<span>{runLog.bpm} bpm</span>}</div>}
                       {runStatus==="missed"&&<div style={{fontSize:12,color:C.red,marginTop:2}}>nicht gelaufen</div>}
                       {hasGym&&<div style={{fontSize:12,color:C.blue,display:"flex",gap:8,flexWrap:"wrap",marginTop:2}}>{gymLog.duration&&<span>{gymLog.duration} min</span>}{gymLog.intensity&&<span>{gymLog.intensity}</span>}{gymLog.movedToDay&&<span style={{color:C.teal}}>→ {gymLog.movedToDay}</span>}{gymLog.note&&<span style={{color:C.muted,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{gymLog.note}</span>}</div>}
                     </div>
-                    <div onClick={e=>togglePushup(row.date,e)} style={{width:26,height:26,borderRadius:"50%",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",border:pushDone?"none":`1.5px solid ${C.dimmer}`,background:pushDone?C.amber:"transparent",transition:"all .15s"}}>{pushDone&&<span style={{color:"#0e0e12",fontSize:12,fontWeight:700}}>✓</span>}</div>
+                    <div onClick={function(e){togglePushup(row.date,e);}} style={{width:26,height:26,borderRadius:"50%",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",border:pushDone?"none":"1.5px solid "+C.dimmer,background:pushDone?C.amber:"transparent",transition:"all .15s"}}>{pushDone&&<span style={{color:"#0e0e12",fontSize:12,fontWeight:700}}>✓</span>}</div>
                   </div>
                 </div>
               );
@@ -228,13 +228,13 @@ function App(){
       </div>}
 
       {view==="stats"&&<div style={{display:"flex",flexDirection:"column",gap:8}}>
-        {PLAN.map(w=>{const{earned,needed,fulfilled}=weekCredits(w,logs,lk);const allD=buildFullWeek(w);const wKm=allD.reduce((s,row)=>{const r=getRunLog(logs[lk(row.date,row.day)]);return s+(r?.status==="done"?(parseFloat(r.km)||0):0);},0);const wGym=allD.filter(row=>!!getGymLog(logs[lk(row.date,row.day)])).length;const wPush=allD.filter(row=>pushups[row.date]).length;const pKm=w.runs.reduce((s,r)=>s+r.km,0);const past=w.week<=curWeek;return(
-          <div key={w.week} style={{background:C.card,border:`1px solid ${fulfilled?"rgba(93,190,163,0.3)":C.border}`,borderRadius:12,padding:"12px 14px",opacity:past?1:0.45}}>
+        {PLAN.map(function(w){const wcr=weekCredits(w,logs,lk);const earned=wcr.earned,needed=wcr.needed,fulfilled=wcr.fulfilled;const allD=buildFullWeek(w);const wKm=allD.reduce(function(s,row){const r=getRunLog(logs[lk(row.date,row.day)]);return s+(r&&r.status==="done"?(parseFloat(r.km)||0):0);},0);const wGym=allD.filter(function(row){return !!getGymLog(logs[lk(row.date,row.day)]);}).length;const wPush=allD.filter(function(row){return pushups[row.date];}).length;const pKm=w.runs.reduce(function(s,r){return s+r.km;},0);const past=w.week<=curWeek;return(
+          <div key={w.week} style={{background:C.card,border:"1px solid "+(fulfilled?"rgba(93,190,163,0.3)":C.border),borderRadius:12,padding:"12px 14px",opacity:past?1:0.45}}>
             <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6,flexWrap:"wrap"}}>
               <span style={{fontWeight:700,color:C.white,fontSize:14}}>{w.label}</span>
               <span style={{fontSize:12,color:C.muted}}>{fmtRange(w.start,w.end)}</span>
               {w.entlastung&&<span style={{fontSize:11,padding:"1px 7px",borderRadius:99,background:C.amberDim,color:C.amber}}>Entlastung</span>}
-              {fulfilled?<span style={{marginLeft:"auto",fontSize:11,padding:"2px 8px",borderRadius:99,background:C.greenDim,color:C.green,border:`1px solid rgba(93,190,163,0.3)`}}>Erfüllt</span>:past&&w.week<curWeek?<span style={{marginLeft:"auto",fontSize:11,padding:"2px 8px",borderRadius:99,background:C.redDim,color:C.red}}>Nicht erfüllt</span>:null}
+              {fulfilled?<span style={{marginLeft:"auto",fontSize:11,padding:"2px 8px",borderRadius:99,background:C.greenDim,color:C.green,border:"1px solid rgba(93,190,163,0.3)"}}>Erfüllt</span>:(past&&w.week<curWeek?<span style={{marginLeft:"auto",fontSize:11,padding:"2px 8px",borderRadius:99,background:C.redDim,color:C.red}}>Nicht erfüllt</span>:null)}
             </div>
             <div style={{display:"flex",gap:12,fontSize:12,color:C.muted,flexWrap:"wrap",marginBottom:6}}>
               <span>{wKm.toFixed(1)} / {pKm.toFixed(1)} km</span>
@@ -242,91 +242,98 @@ function App(){
               {wPush>0&&<span style={{color:C.amber}}>{wPush}/7 LS</span>}
               <span style={{color:earned>=needed?C.green:C.muted}}>{Math.round(earned*2)/2} / {Math.round(needed*2)/2} Cr.</span>
             </div>
-            <div style={{height:4,background:C.surface,borderRadius:99,overflow:"hidden"}}><div style={{height:"100%",width:`${Math.min(100,(earned/Math.max(needed,1))*100)}%`,background:fulfilled?C.green:C.purple,borderRadius:99}}/></div>
+            <div style={{height:4,background:C.surface,borderRadius:99,overflow:"hidden"}}><div style={{height:"100%",width:Math.min(100,(earned/Math.max(needed,1))*100)+"%",background:fulfilled?C.green:C.purple,borderRadius:99}}/></div>
           </div>
         );})}
       </div>}
 
       {view==="weight"&&<div>
-        <div style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:14,padding:"1rem",marginBottom:10}}>
+        <div style={{background:C.card,border:"1px solid "+C.border,borderRadius:14,padding:"1rem",marginBottom:10}}>
           <div style={{fontSize:13,color:C.muted,marginBottom:10}}>Neuer Eintrag</div>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:10}}>
-            <div><label style={{fontSize:11,color:C.muted,display:"block",marginBottom:4,textTransform:"uppercase",letterSpacing:"0.06em"}}>Gewicht (kg)</label><input inputMode="decimal" value={weightForm.kg} onChange={e=>setWeightForm(p=>({...p,kg:e.target.value}))} placeholder="z.B. 72.5" style={inp}/></div>
-            <div><label style={{fontSize:11,color:C.muted,display:"block",marginBottom:4,textTransform:"uppercase",letterSpacing:"0.06em"}}>Datum</label><input type="date" value={weightForm.date} onChange={e=>setWeightForm(p=>({...p,date:e.target.value}))} style={{...inp,colorScheme:"dark"}}/></div>
+            <div><label style={{fontSize:11,color:C.muted,display:"block",marginBottom:4,textTransform:"uppercase",letterSpacing:"0.06em"}}>Gewicht (kg)</label><input inputMode="decimal" value={weightForm.kg} onChange={function(e){const v=e.target.value;setWeightForm(function(p){return Object.assign({},p,{kg:v});});}} placeholder="z.B. 72.5" style={inp}/></div>
+            <div><label style={{fontSize:11,color:C.muted,display:"block",marginBottom:4,textTransform:"uppercase",letterSpacing:"0.06em"}}>Datum</label><input type="date" value={weightForm.date} onChange={function(e){const v=e.target.value;setWeightForm(function(p){return Object.assign({},p,{date:v});});}} style={Object.assign({},inp,{colorScheme:"dark"})}/></div>
           </div>
           <button onClick={saveWeight} style={{width:"100%",padding:"12px",borderRadius:9,border:"none",background:C.purple,color:"#fff",fontSize:15,fontWeight:700,cursor:"pointer"}}>Eintragen</button>
         </div>
-        {weights.length===0?<div style={{textAlign:"center",color:C.muted,padding:"2rem",fontSize:14}}>Noch keine Einträge</div>:(()=>{const sorted=[...weights].reverse();const first=parseFloat(weights[0]?.kg),last=parseFloat(sorted[0]?.kg),diff=last-first;return(<>{weights.length>1&&<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:10}}>{[{label:"Aktuell",val:`${last} kg`},{label:"Veränderung",val:`${diff>0?"+":""}${diff.toFixed(1)} kg`,color:diff<=0?C.green:C.red}].map(s=><div key={s.label} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:10,padding:"10px 12px"}}><div style={{fontSize:10,color:C.muted,marginBottom:3,textTransform:"uppercase",letterSpacing:"0.06em"}}>{s.label}</div><div style={{fontSize:20,fontWeight:700,color:s.color||C.white}}>{s.val}</div></div>)}</div>}<div style={{display:"flex",flexDirection:"column",gap:6}}>{sorted.map(w=><div key={w.date} style={{display:"flex",alignItems:"center",justifyContent:"space-between",background:C.card,border:`1px solid ${C.border}`,borderRadius:10,padding:"10px 14px"}}><span style={{fontSize:13,color:C.muted}}>{new Date(w.date).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"})}</span><span style={{fontSize:15,fontWeight:700,color:C.white}}>{w.kg} kg</span><button onClick={()=>setWeights(p=>p.filter(x=>x.date!==w.date))} style={{background:"transparent",border:"none",color:C.muted,fontSize:18,padding:"0 4px",cursor:"pointer"}}>✕</button></div>)}</div></>);})()}
+        {weights.length===0?<div style={{textAlign:"center",color:C.muted,padding:"2rem",fontSize:14}}>Noch keine Einträge</div>:(function(){const sorted=weights.slice().reverse();const first=parseFloat(weights[0]?weights[0].kg:0),last=parseFloat(sorted[0]?sorted[0].kg:0),diff=last-first;return(
+          <React.Fragment>
+            {weights.length>1&&<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:10}}>{[{label:"Aktuell",val:last+" kg"},{label:"Veränderung",val:(diff>0?"+":"")+diff.toFixed(1)+" kg",color:diff<=0?C.green:C.red}].map(function(s){return <div key={s.label} style={{background:C.card,border:"1px solid "+C.border,borderRadius:10,padding:"10px 12px"}}><div style={{fontSize:10,color:C.muted,marginBottom:3,textTransform:"uppercase",letterSpacing:"0.06em"}}>{s.label}</div><div style={{fontSize:20,fontWeight:700,color:s.color||C.white}}>{s.val}</div></div>;})}</div>}
+            <div style={{display:"flex",flexDirection:"column",gap:6}}>{sorted.map(function(w){return <div key={w.date} style={{display:"flex",alignItems:"center",justifyContent:"space-between",background:C.card,border:"1px solid "+C.border,borderRadius:10,padding:"10px 14px"}}><span style={{fontSize:13,color:C.muted}}>{new Date(w.date).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"})}</span><span style={{fontSize:15,fontWeight:700,color:C.white}}>{w.kg} kg</span><button onClick={function(){setWeights(function(p){return p.filter(function(x){return x.date!==w.date;});});}} style={{background:"transparent",border:"none",color:C.muted,fontSize:18,padding:"0 4px",cursor:"pointer"}}>✕</button></div>;})}</div>
+          </React.Fragment>
+        );})()}
       </div>}
 
     </div>
 
-    {modal&&<div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.75)",display:"flex",alignItems:"flex-end",justifyContent:"center",zIndex:999}} onClick={e=>e.target===e.currentTarget&&setModal(null)}>
-      <div style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:"20px 20px 0 0",padding:"1.25rem",width:"100%",maxWidth:500,boxSizing:"border-box",maxHeight:"90vh",overflowY:"auto",paddingBottom:"calc(1.25rem + env(safe-area-inset-bottom))"}}>
+    {modal&&<div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.75)",display:"flex",alignItems:"flex-end",justifyContent:"center",zIndex:999}} onClick={function(e){if(e.target===e.currentTarget)setModal(null);}}>
+      <div style={{background:C.card,border:"1px solid "+C.border,borderRadius:"20px 20px 0 0",padding:"1.25rem",width:"100%",maxWidth:500,boxSizing:"border-box",maxHeight:"90vh",overflowY:"auto",paddingBottom:"calc(1.25rem + env(safe-area-inset-bottom))"}}>
         <div style={{width:36,height:4,borderRadius:99,background:C.dimmer,margin:"0 auto 1rem"}}/>
 
-        {modal.mode==="day"&&(()=>{const logged=logs[modal.key];const runLog=getRunLog(logged);const gymLog=getGymLog(logged);return(<>
+        {modal.mode==="day"&&(function(){const logged=logs[modal.key];const runLog=getRunLog(logged);const gymLog=getGymLog(logged);return(
+          <React.Fragment>
           <div style={{fontSize:11,color:C.muted,textTransform:"uppercase",letterSpacing:"0.07em",marginBottom:4}}>Tag bearbeiten</div>
-          <div style={{fontSize:18,fontWeight:700,color:C.white,marginBottom:"1rem"}}>{modal.row.day}{modal.row.km>0?` · ${modal.row.km} km geplant`:""}</div>
+          <div style={{fontSize:18,fontWeight:700,color:C.white,marginBottom:"1rem"}}>{modal.row.day}{modal.row.km>0?" · "+modal.row.km+" km geplant":""}</div>
           <div style={{fontSize:12,color:C.muted,marginBottom:6,textTransform:"uppercase",letterSpacing:"0.05em"}}>Lauf</div>
-          {runLog?<div style={{background:runLog.status==="done"?C.greenDim:C.redDim,border:`1px solid ${runLog.status==="done"?"rgba(93,190,163,0.3)":"rgba(224,96,96,0.3)"}`,borderRadius:10,padding:"12px 14px",marginBottom:8}}>
-            <div style={{fontSize:14,fontWeight:700,marginBottom:3,color:runLog.status==="done"?C.green:C.red}}>{runLog.status==="done"?`✓ ${runLog.km} km`:"nicht gelaufen"}{runLog.movedToDay&&<span style={{fontSize:12,color:C.teal,fontWeight:400,marginLeft:8}}>→ {runLog.movedToDay}</span>}</div>
+          {runLog?<div style={{background:runLog.status==="done"?C.greenDim:C.redDim,border:"1px solid "+(runLog.status==="done"?"rgba(93,190,163,0.3)":"rgba(224,96,96,0.3)"),borderRadius:10,padding:"12px 14px",marginBottom:8}}>
+            <div style={{fontSize:14,fontWeight:700,marginBottom:3,color:runLog.status==="done"?C.green:C.red}}>{runLog.status==="done"?"✓ "+runLog.km+" km":"nicht gelaufen"}{runLog.movedToDay&&<span style={{fontSize:12,color:C.teal,fontWeight:400,marginLeft:8}}>→ {runLog.movedToDay}</span>}</div>
             {runLog.status==="done"&&<div style={{fontSize:12,color:C.muted,display:"flex",gap:10,flexWrap:"wrap"}}>{runLog.min&&<span>{runLog.min} min · {(parseFloat(runLog.min)/parseFloat(runLog.km)).toFixed(2)} /km</span>}{runLog.bpm&&<span>{runLog.bpm} bpm</span>}{runLog.note&&<span>{runLog.note}</span>}</div>}
-            <div style={{display:"flex",gap:6,marginTop:10}}><button onClick={()=>setModal(m=>({...m,mode:"run",moveDay:null}))} style={{flex:1,padding:"9px",borderRadius:8,border:`1px solid ${C.border}`,background:"transparent",color:C.muted,fontSize:13,cursor:"pointer"}}>bearbeiten</button><button onClick={deleteRun} style={{padding:"9px 14px",borderRadius:8,border:`1px solid ${C.border}`,background:"transparent",color:C.red,fontSize:13,cursor:"pointer"}}>löschen</button></div>
+            <div style={{display:"flex",gap:6,marginTop:10}}><button onClick={function(){setModal(function(m){return Object.assign({},m,{mode:"run",moveDay:null});});}} style={{flex:1,padding:"9px",borderRadius:8,border:"1px solid "+C.border,background:"transparent",color:C.muted,fontSize:13,cursor:"pointer"}}>bearbeiten</button><button onClick={deleteRun} style={{padding:"9px 14px",borderRadius:8,border:"1px solid "+C.border,background:"transparent",color:C.red,fontSize:13,cursor:"pointer"}}>löschen</button></div>
           </div>:<div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:8}}>
-            <button onClick={()=>setModal(m=>({...m,mode:"run",moveDay:null}))} style={{padding:"13px",borderRadius:10,border:`1px solid ${C.border}`,background:C.purpleDim,color:C.purpleLight,fontSize:15,fontWeight:600,cursor:"pointer",textAlign:"left"}}>Lauf eintragen</button>
-            {modal.row.isRun&&modal.row.km>0&&<button onClick={()=>setModal(m=>({...m,mode:"move"}))} style={{padding:"13px",borderRadius:10,border:`1px solid rgba(63,207,192,0.25)`,background:C.tealDim,color:C.teal,fontSize:15,fontWeight:600,cursor:"pointer",textAlign:"left"}}>Lauf verschieben</button>}
+            <button onClick={function(){setModal(function(m){return Object.assign({},m,{mode:"run",moveDay:null});});}} style={{padding:"13px",borderRadius:10,border:"1px solid "+C.border,background:C.purpleDim,color:C.purpleLight,fontSize:15,fontWeight:600,cursor:"pointer",textAlign:"left"}}>Lauf eintragen</button>
+            {modal.row.isRun&&modal.row.km>0&&<button onClick={function(){setModal(function(m){return Object.assign({},m,{mode:"move"});});}} style={{padding:"13px",borderRadius:10,border:"1px solid rgba(63,207,192,0.25)",background:C.tealDim,color:C.teal,fontSize:15,fontWeight:600,cursor:"pointer",textAlign:"left"}}>Lauf verschieben</button>}
           </div>}
           <div style={{height:1,background:C.border,margin:"12px 0"}}/>
           <div style={{fontSize:12,color:C.muted,marginBottom:6,textTransform:"uppercase",letterSpacing:"0.05em"}}>Krafttraining</div>
-          {gymLog?<div style={{background:C.blueDim,border:`1px solid rgba(110,168,224,0.3)`,borderRadius:10,padding:"12px 14px",marginBottom:8}}>
-            <div style={{fontSize:14,color:C.blue,fontWeight:700,marginBottom:3}}>{GYM.find(g=>g.id===gymLog.gymType)?.label||"Kraft"}{gymLog.movedToDay&&<span style={{fontSize:12,color:C.teal,fontWeight:400,marginLeft:8}}>→ {gymLog.movedToDay}</span>}</div>
+          {gymLog?<div style={{background:C.blueDim,border:"1px solid rgba(110,168,224,0.3)",borderRadius:10,padding:"12px 14px",marginBottom:8}}>
+            <div style={{fontSize:14,color:C.blue,fontWeight:700,marginBottom:3}}>{(GYM.find(function(g){return g.id===gymLog.gymType;})||{}).label||"Kraft"}{gymLog.movedToDay&&<span style={{fontSize:12,color:C.teal,fontWeight:400,marginLeft:8}}>→ {gymLog.movedToDay}</span>}</div>
             <div style={{fontSize:12,color:C.muted,display:"flex",gap:10,flexWrap:"wrap"}}>{gymLog.duration&&<span>{gymLog.duration} min</span>}{gymLog.intensity&&<span>{gymLog.intensity}</span>}{gymLog.note&&<span>{gymLog.note}</span>}</div>
-            <div style={{display:"flex",gap:6,marginTop:10}}><button onClick={()=>setModal(m=>({...m,mode:"gym"}))} style={{flex:1,padding:"9px",borderRadius:8,border:`1px solid ${C.border}`,background:"transparent",color:C.muted,fontSize:13,cursor:"pointer"}}>bearbeiten</button><button onClick={deleteGym} style={{padding:"9px 14px",borderRadius:8,border:`1px solid ${C.border}`,background:"transparent",color:C.red,fontSize:13,cursor:"pointer"}}>löschen</button></div>
+            <div style={{display:"flex",gap:6,marginTop:10}}><button onClick={function(){setModal(function(m){return Object.assign({},m,{mode:"gym"});});}} style={{flex:1,padding:"9px",borderRadius:8,border:"1px solid "+C.border,background:"transparent",color:C.muted,fontSize:13,cursor:"pointer"}}>bearbeiten</button><button onClick={deleteGym} style={{padding:"9px 14px",borderRadius:8,border:"1px solid "+C.border,background:"transparent",color:C.red,fontSize:13,cursor:"pointer"}}>löschen</button></div>
           </div>:<div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:8}}>
-            <button onClick={()=>setModal(m=>({...m,mode:"gym",moveGymDay:null}))} style={{padding:"13px",borderRadius:10,border:`1px solid rgba(110,168,224,0.25)`,background:C.blueDim,color:C.blue,fontSize:15,fontWeight:600,cursor:"pointer",textAlign:"left"}}>Krafttraining eintragen</button>
-            <button onClick={()=>setModal(m=>({...m,mode:"moveGym"}))} style={{padding:"13px",borderRadius:10,border:`1px solid rgba(63,207,192,0.25)`,background:C.tealDim,color:C.teal,fontSize:15,fontWeight:600,cursor:"pointer",textAlign:"left"}}>KT verschieben</button>
+            <button onClick={function(){setModal(function(m){return Object.assign({},m,{mode:"gym",moveGymDay:null});});}} style={{padding:"13px",borderRadius:10,border:"1px solid rgba(110,168,224,0.25)",background:C.blueDim,color:C.blue,fontSize:15,fontWeight:600,cursor:"pointer",textAlign:"left"}}>Krafttraining eintragen</button>
+            <button onClick={function(){setModal(function(m){return Object.assign({},m,{mode:"moveGym"});});}} style={{padding:"13px",borderRadius:10,border:"1px solid rgba(63,207,192,0.25)",background:C.tealDim,color:C.teal,fontSize:15,fontWeight:600,cursor:"pointer",textAlign:"left"}}>KT verschieben</button>
           </div>}
-          <button onClick={()=>setModal(null)} style={{marginTop:4,width:"100%",padding:"12px",borderRadius:9,border:`1px solid ${C.border}`,background:"transparent",color:C.muted,fontSize:14,cursor:"pointer"}}>Schließen</button>
-        </>);})()} 
+          <button onClick={function(){setModal(null);}} style={{marginTop:4,width:"100%",padding:"12px",borderRadius:9,border:"1px solid "+C.border,background:"transparent",color:C.muted,fontSize:14,cursor:"pointer"}}>Schließen</button>
+          </React.Fragment>
+        );})()}
 
-        {modal.mode==="move"&&<><div style={{fontSize:11,color:C.muted,textTransform:"uppercase",letterSpacing:"0.07em",marginBottom:4}}>Lauf verschieben</div><div style={{fontSize:18,fontWeight:700,color:C.white,marginBottom:"0.5rem"}}>{modal.row.day} · {modal.row.km} km</div><div style={{fontSize:13,color:C.muted,marginBottom:"1rem"}}>An welchem Tag hast du den Lauf gemacht?</div><div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:8,marginBottom:"1rem"}}>{fullWeek.map(d=><button key={d.day} onClick={()=>setModal(m=>({...m,mode:"run",moveDay:d.day}))} style={{padding:"14px 4px",borderRadius:9,cursor:"pointer",fontSize:14,fontWeight:700,border:d.day===modal.row.day?`1px solid ${C.purple}`:`1px solid ${C.border}`,background:d.day===modal.row.day?C.purpleDim:"transparent",color:d.day===modal.row.day?C.purpleLight:C.white}}>{d.day}</button>)}</div><button onClick={()=>setModal(m=>({...m,mode:"day"}))} style={{width:"100%",padding:"12px",borderRadius:9,border:`1px solid ${C.border}`,background:"transparent",color:C.muted,fontSize:14,cursor:"pointer"}}>← Zurück</button></>}
+        {modal.mode==="move"&&<React.Fragment><div style={{fontSize:11,color:C.muted,textTransform:"uppercase",letterSpacing:"0.07em",marginBottom:4}}>Lauf verschieben</div><div style={{fontSize:18,fontWeight:700,color:C.white,marginBottom:"0.5rem"}}>{modal.row.day} · {modal.row.km} km</div><div style={{fontSize:13,color:C.muted,marginBottom:"1rem"}}>An welchem Tag hast du den Lauf gemacht?</div><div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:8,marginBottom:"1rem"}}>{fullWeek.map(function(d){return <button key={d.day} onClick={function(){setModal(function(m){return Object.assign({},m,{mode:"run",moveDay:d.day});});}} style={{padding:"14px 4px",borderRadius:9,cursor:"pointer",fontSize:14,fontWeight:700,border:d.day===modal.row.day?"1px solid "+C.purple:"1px solid "+C.border,background:d.day===modal.row.day?C.purpleDim:"transparent",color:d.day===modal.row.day?C.purpleLight:C.white}}>{d.day}</button>;})}</div><button onClick={function(){setModal(function(m){return Object.assign({},m,{mode:"day"});});}} style={{width:"100%",padding:"12px",borderRadius:9,border:"1px solid "+C.border,background:"transparent",color:C.muted,fontSize:14,cursor:"pointer"}}>← Zurück</button></React.Fragment>}
 
-        {modal.mode==="moveGym"&&<><div style={{fontSize:11,color:C.muted,textTransform:"uppercase",letterSpacing:"0.07em",marginBottom:4}}>Krafttraining verschieben</div><div style={{fontSize:18,fontWeight:700,color:C.white,marginBottom:"0.5rem"}}>{modal.row.day}</div><div style={{fontSize:13,color:C.muted,marginBottom:"1rem"}}>An welchem Tag hast du trainiert?</div><div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:8,marginBottom:"1rem"}}>{fullWeek.map(d=><button key={d.day} onClick={()=>setModal(m=>({...m,mode:"gym",moveGymDay:d.day}))} style={{padding:"14px 4px",borderRadius:9,cursor:"pointer",fontSize:14,fontWeight:700,border:d.day===modal.row.day?`1px solid ${C.blue}`:`1px solid ${C.border}`,background:d.day===modal.row.day?C.blueDim:"transparent",color:d.day===modal.row.day?C.blue:C.white}}>{d.day}</button>)}</div><button onClick={()=>setModal(m=>({...m,mode:"day"}))} style={{width:"100%",padding:"12px",borderRadius:9,border:`1px solid ${C.border}`,background:"transparent",color:C.muted,fontSize:14,cursor:"pointer"}}>← Zurück</button></>}
+        {modal.mode==="moveGym"&&<React.Fragment><div style={{fontSize:11,color:C.muted,textTransform:"uppercase",letterSpacing:"0.07em",marginBottom:4}}>Krafttraining verschieben</div><div style={{fontSize:18,fontWeight:700,color:C.white,marginBottom:"0.5rem"}}>{modal.row.day}</div><div style={{fontSize:13,color:C.muted,marginBottom:"1rem"}}>An welchem Tag hast du trainiert?</div><div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:8,marginBottom:"1rem"}}>{fullWeek.map(function(d){return <button key={d.day} onClick={function(){setModal(function(m){return Object.assign({},m,{mode:"gym",moveGymDay:d.day});});}} style={{padding:"14px 4px",borderRadius:9,cursor:"pointer",fontSize:14,fontWeight:700,border:d.day===modal.row.day?"1px solid "+C.blue:"1px solid "+C.border,background:d.day===modal.row.day?C.blueDim:"transparent",color:d.day===modal.row.day?C.blue:C.white}}>{d.day}</button>;})}</div><button onClick={function(){setModal(function(m){return Object.assign({},m,{mode:"day"});});}} style={{width:"100%",padding:"12px",borderRadius:9,border:"1px solid "+C.border,background:"transparent",color:C.muted,fontSize:14,cursor:"pointer"}}>← Zurück</button></React.Fragment>}
 
-        {modal.mode==="run"&&<>
+        {modal.mode==="run"&&<React.Fragment>
           <div style={{fontSize:11,color:C.muted,textTransform:"uppercase",letterSpacing:"0.07em",marginBottom:4}}>Lauf eintragen</div>
-          <div style={{fontSize:18,fontWeight:700,color:C.white,marginBottom:modal.moveDay?"0.25rem":"1rem"}}>{modal.row.day}{modal.row.km>0?` · ${modal.row.km} km`:""}</div>
+          <div style={{fontSize:18,fontWeight:700,color:C.white,marginBottom:modal.moveDay?"0.25rem":"1rem"}}>{modal.row.day}{modal.row.km>0?" · "+modal.row.km+" km":""}</div>
           {modal.moveDay&&modal.moveDay!==modal.row.day&&<div style={{fontSize:13,color:C.teal,marginBottom:"1rem"}}>Verschoben: absolviert am {modal.moveDay}</div>}
-          {[{label:"Gelaufene km",key:"km",ph:String(modal.row.km||""),im:"decimal"},{label:"Zeit (Minuten)",key:"min",ph:"z.B. 35",im:"decimal"},{label:"Herzfrequenz (Ø bpm)",key:"bpm",ph:"z.B. 138",im:"decimal"},{label:"Notiz",key:"note",ph:"optional",im:"text"}].map(f=><div key={f.key} style={{marginBottom:10}}><label style={{fontSize:11,color:C.muted,display:"block",marginBottom:4,textTransform:"uppercase",letterSpacing:"0.06em"}}>{f.label}</label><input inputMode={f.im} value={runForm[f.key]} onChange={e=>setRunForm(p=>({...p,[f.key]:e.target.value}))} placeholder={f.ph} style={inp}/></div>)}
+          {[{label:"Gelaufene km",key:"km",ph:String(modal.row.km||""),im:"decimal"},{label:"Zeit (Minuten)",key:"min",ph:"z.B. 35",im:"decimal"},{label:"Herzfrequenz (Ø bpm)",key:"bpm",ph:"z.B. 138",im:"decimal"},{label:"Notiz",key:"note",ph:"optional",im:"text"}].map(function(f){return <div key={f.key} style={{marginBottom:10}}><label style={{fontSize:11,color:C.muted,display:"block",marginBottom:4,textTransform:"uppercase",letterSpacing:"0.06em"}}>{f.label}</label><input inputMode={f.im} value={runForm[f.key]} onChange={function(e){const v=e.target.value;setRunForm(function(p){const n=Object.assign({},p);n[f.key]=v;return n;});}} placeholder={f.ph} style={inp}/></div>;})}
           <div style={{display:"flex",gap:8,marginTop:"1rem"}}>
-            <button onClick={()=>saveRun("done",modal.moveDay&&modal.moveDay!==modal.row.day?modal.moveDay:null)} style={{flex:1,padding:"13px",borderRadius:9,border:"none",background:C.purple,color:"#fff",fontWeight:700,fontSize:15,cursor:"pointer"}}>Gelaufen</button>
-            {!modal.moveDay&&<button onClick={()=>saveRun("missed")} style={{flex:1,padding:"13px",borderRadius:9,border:`1px solid rgba(224,96,96,0.4)`,background:C.redDim,color:C.red,fontWeight:700,fontSize:15,cursor:"pointer"}}>Nicht gelaufen</button>}
+            <button onClick={function(){saveRun("done",modal.moveDay&&modal.moveDay!==modal.row.day?modal.moveDay:null);}} style={{flex:1,padding:"13px",borderRadius:9,border:"none",background:C.purple,color:"#fff",fontWeight:700,fontSize:15,cursor:"pointer"}}>Gelaufen</button>
+            {!modal.moveDay&&<button onClick={function(){saveRun("missed");}} style={{flex:1,padding:"13px",borderRadius:9,border:"1px solid rgba(224,96,96,0.4)",background:C.redDim,color:C.red,fontWeight:700,fontSize:15,cursor:"pointer"}}>Nicht gelaufen</button>}
           </div>
-          <button onClick={()=>setModal(m=>({...m,mode:"day"}))} style={{marginTop:8,width:"100%",padding:"12px",borderRadius:9,border:`1px solid ${C.border}`,background:"transparent",color:C.muted,fontSize:14,cursor:"pointer"}}>← Zurück</button>
-        </>}
+          <button onClick={function(){setModal(function(m){return Object.assign({},m,{mode:"day"});});}} style={{marginTop:8,width:"100%",padding:"12px",borderRadius:9,border:"1px solid "+C.border,background:"transparent",color:C.muted,fontSize:14,cursor:"pointer"}}>← Zurück</button>
+        </React.Fragment>}
 
-        {modal.mode==="gym"&&<>
+        {modal.mode==="gym"&&<React.Fragment>
           <div style={{fontSize:11,color:C.muted,textTransform:"uppercase",letterSpacing:"0.07em",marginBottom:4}}>Krafttraining eintragen</div>
           <div style={{fontSize:18,fontWeight:700,color:C.white,marginBottom:modal.moveGymDay?"0.25rem":"1rem"}}>{modal.row.day}</div>
           {modal.moveGymDay&&<div style={{fontSize:13,color:C.teal,marginBottom:"1rem"}}>Verschoben: absolviert am {modal.moveGymDay}</div>}
           <label style={{fontSize:11,color:C.muted,display:"block",marginBottom:6,textTransform:"uppercase",letterSpacing:"0.06em"}}>Art des Trainings</label>
-          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:12}}>{GYM.map(g=><button key={g.id} onClick={()=>setGymForm(p=>({...p,gymType:g.id}))} style={{padding:"11px 12px",borderRadius:9,textAlign:"left",cursor:"pointer",border:gymForm.gymType===g.id?`1px solid ${C.blue}`:`1px solid ${C.border}`,background:gymForm.gymType===g.id?C.blueDim:"transparent"}}><div style={{fontWeight:700,fontSize:13,color:gymForm.gymType===g.id?C.blue:C.white}}>{g.label}</div><div style={{fontSize:11,color:C.muted,marginTop:2}}>{g.desc}</div></button>)}</div>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:12}}>{GYM.map(function(g){return <button key={g.id} onClick={function(){setGymForm(function(p){return Object.assign({},p,{gymType:g.id});});}} style={{padding:"11px 12px",borderRadius:9,textAlign:"left",cursor:"pointer",border:gymForm.gymType===g.id?"1px solid "+C.blue:"1px solid "+C.border,background:gymForm.gymType===g.id?C.blueDim:"transparent"}}><div style={{fontWeight:700,fontSize:13,color:gymForm.gymType===g.id?C.blue:C.white}}>{g.label}</div><div style={{fontSize:11,color:C.muted,marginTop:2}}>{g.desc}</div></button>;})}</div>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:10}}>
-            <div><label style={{fontSize:11,color:C.muted,display:"block",marginBottom:4,textTransform:"uppercase",letterSpacing:"0.06em"}}>Dauer (Minuten)</label><input inputMode="decimal" value={gymForm.duration} onChange={e=>setGymForm(p=>({...p,duration:e.target.value}))} placeholder="z.B. 60" style={inp}/></div>
-            <div><label style={{fontSize:11,color:C.muted,display:"block",marginBottom:4,textTransform:"uppercase",letterSpacing:"0.06em"}}>Intensität</label><div style={{display:"flex",gap:4}}>{INT.map(v=><button key={v} onClick={()=>setGymForm(p=>({...p,intensity:v}))} style={{flex:1,padding:"10px 4px",fontSize:12,borderRadius:8,cursor:"pointer",border:gymForm.intensity===v?`1px solid ${C.purple}`:`1px solid ${C.border}`,background:gymForm.intensity===v?C.purpleDim:"transparent",color:gymForm.intensity===v?C.purpleLight:C.muted}}>{v}</button>)}</div></div>
+            <div><label style={{fontSize:11,color:C.muted,display:"block",marginBottom:4,textTransform:"uppercase",letterSpacing:"0.06em"}}>Dauer (Minuten)</label><input inputMode="decimal" value={gymForm.duration} onChange={function(e){const v=e.target.value;setGymForm(function(p){return Object.assign({},p,{duration:v});});}} placeholder="z.B. 60" style={inp}/></div>
+            <div><label style={{fontSize:11,color:C.muted,display:"block",marginBottom:4,textTransform:"uppercase",letterSpacing:"0.06em"}}>Intensität</label><div style={{display:"flex",gap:4}}>{INT.map(function(v){return <button key={v} onClick={function(){setGymForm(function(p){return Object.assign({},p,{intensity:v});});}} style={{flex:1,padding:"10px 4px",fontSize:12,borderRadius:8,cursor:"pointer",border:gymForm.intensity===v?"1px solid "+C.purple:"1px solid "+C.border,background:gymForm.intensity===v?C.purpleDim:"transparent",color:gymForm.intensity===v?C.purpleLight:C.muted}}>{v}</button>;})}</div></div>
           </div>
-          <div style={{marginBottom:10}}><label style={{fontSize:11,color:C.muted,display:"block",marginBottom:4,textTransform:"uppercase",letterSpacing:"0.06em"}}>Notiz</label><input value={gymForm.note} onChange={e=>setGymForm(p=>({...p,note:e.target.value}))} placeholder="z.B. Bankdrücken PR!" style={inp}/></div>
+          <div style={{marginBottom:10}}><label style={{fontSize:11,color:C.muted,display:"block",marginBottom:4,textTransform:"uppercase",letterSpacing:"0.06em"}}>Notiz</label><input value={gymForm.note} onChange={function(e){const v=e.target.value;setGymForm(function(p){return Object.assign({},p,{note:v});});}} placeholder="z.B. Bankdrücken PR!" style={inp}/></div>
           <button onClick={saveGym} style={{width:"100%",padding:"13px",borderRadius:9,border:"none",background:C.blue,color:"#0e0e12",fontSize:15,fontWeight:700,cursor:"pointer"}}>Speichern</button>
-          <button onClick={()=>setModal(m=>({...m,mode:"day"}))} style={{marginTop:8,width:"100%",padding:"12px",borderRadius:9,border:`1px solid ${C.border}`,background:"transparent",color:C.muted,fontSize:14,cursor:"pointer"}}>← Zurück</button>
-        </>}
+          <button onClick={function(){setModal(function(m){return Object.assign({},m,{mode:"day"});});}} style={{marginTop:8,width:"100%",padding:"12px",borderRadius:9,border:"1px solid "+C.border,background:"transparent",color:C.muted,fontSize:14,cursor:"pointer"}}>← Zurück</button>
+        </React.Fragment>}
 
       </div>
     </div>}
 
     {celebration&&<div style={{position:"fixed",inset:0,display:"flex",alignItems:"center",justifyContent:"center",zIndex:1000,pointerEvents:"none"}}>
-      {confetti.map(p=><div key={p.id} style={{position:"absolute",left:`${p.x}%`,top:"-10px",width:p.size,height:p.size,background:p.color,borderRadius:p.id%2===0?"50%":"2px",animation:`fall 3s ${p.delay}s ease-in forwards`}}/>)}
-      <div style={{background:C.card,border:`2px solid ${C.purple}`,borderRadius:20,padding:"2rem 2.5rem",textAlign:"center",boxShadow:`0 0 60px rgba(155,111,224,0.4)`}}>
+      {confetti.map(function(p){return <div key={p.id} style={{position:"absolute",left:p.x+"%",top:"-10px",width:p.size,height:p.size,background:p.color,borderRadius:p.id%2===0?"50%":"2px",animation:"fall 3s "+p.delay+"s ease-in forwards"}}/>;})}
+      <div style={{background:C.card,border:"2px solid "+C.purple,borderRadius:20,padding:"2rem 2.5rem",textAlign:"center",boxShadow:"0 0 60px rgba(155,111,224,0.4)"}}>
         <div style={{fontSize:40,marginBottom:8}}>{celebration.icon}</div>
         <div style={{fontSize:12,color:C.purpleLight,textTransform:"uppercase",letterSpacing:"0.1em",marginBottom:6}}>Meilenstein erreicht</div>
         <div style={{fontSize:22,fontWeight:700,color:C.white}}>{celebration.label}</div>
